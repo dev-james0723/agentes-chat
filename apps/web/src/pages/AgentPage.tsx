@@ -24,6 +24,7 @@ import { pendingOnAgent } from "@agenteschat/client/lib/proposals";
 import { isAuto } from "@agenteschat/client/lib/providers";
 import { type RepoChoice, repoChoiceOf, repoListOf, reposText } from "@agenteschat/client/lib/repos";
 import { isRightHand, tellsNameStory } from "@agenteschat/client/lib/right-hand";
+import { saveSkillAssignments, skillAssignmentChanges } from "@agenteschat/client/lib/skill-assignments";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
@@ -556,16 +557,14 @@ function AgentProfile({
         fail(e, true);
       }
     }
-    // 3. Skills: the whole library with on/off.
+    // 3. Skills: only the ones turned on or off here, in batches the server accepts (lib/skill-assignments).
     if (!failed && fields.has("skills") && library.data) {
       try {
-        const on = new Set(draft.skills ?? []);
-        const next = await api.skills.setForAgent(
-          org.id,
-          agent.id,
-          library.data.map((s) => ({ skillId: s.id, enabled: on.has(s.id) })),
+        const next = await saveSkillAssignments(
+          skillAssignmentChanges(saved.skills ?? [], draft.skills ?? []),
+          (batch) => api.skills.setForAgent(org.id, agent.id, batch),
         );
-        qc.setQueryData<AgentSkill[]>(keys.agentSkills(org.id, agent.id), next);
+        if (next) qc.setQueryData<AgentSkill[]>(keys.agentSkills(org.id, agent.id), next);
         void qc.invalidateQueries({ queryKey: keys.skills(org.id) });
         done.push("skills");
       } catch (e) {

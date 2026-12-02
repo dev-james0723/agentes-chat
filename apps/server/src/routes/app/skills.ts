@@ -45,6 +45,8 @@ import {
 } from "./context";
 
 const tags = ["Skills"];
+/** Entries in one "turn skills on or off for an agent" request (it was 500, under the library's size). */
+const AGENT_SKILL_ASSIGNMENTS_PER_REQUEST = 2000;
 const Skill = z
   .object({
     id: z.uuid(),
@@ -716,7 +718,15 @@ export function skillRoutes(deps: AppDeps) {
       summary: "Turn skills on or off for an agent (admins or its owner)",
       request: {
         params: AgentParams,
-        body: body(z.object({ skills: z.array(z.object({ skillId: z.uuid(), enabled: z.boolean() })).max(500) })),
+        // Pages send only what changed, in batches of 200 (client lib/skill-assignments). The limit stays well above a
+        // whole library (514 skills on 2026-11-27) so an older page that still sends every skill keeps working.
+        body: body(
+          z.object({
+            skills: z
+              .array(z.object({ skillId: z.uuid(), enabled: z.boolean() }))
+              .max(AGENT_SKILL_ASSIGNMENTS_PER_REQUEST),
+          }),
+        ),
       },
       responses: { 200: json(z.object({ skills: z.array(AgentSkill) })), ...errors },
     }),

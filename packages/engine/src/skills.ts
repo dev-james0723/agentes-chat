@@ -1719,19 +1719,24 @@ export async function setAgentSkills(
   if (!can(membership, "manage_agents") && agent.ownerUserId !== actorId) {
     throw new ForbiddenError("Only an admin or the agent's owner can change its skills");
   }
-  const ids = [...new Set(input.map((i) => i.skillId))];
+  // Only the entries sent change: a skill not in the list keeps its row (no row is off). The same skill twice: the
+  // last entry wins. One statement, so a request applies whole or not at all.
+  const last = new Map<string, boolean>();
+  for (const i of input) last.set(i.skillId, i.enabled);
+  const ids = [...last.keys()];
   if (ids.length > 0) {
     const found = await db
       .select({ id: skills.id })
       .from(skills)
       .where(and(eq(skills.orgId, orgId), inArray(skills.id, ids), isNull(skills.deletedAt)));
     if (found.length !== ids.length) throw new ValidationError("Every skill must belong to this organization");
-  }
-  for (const i of input) {
     await db
       .insert(agentSkills)
-      .values({ orgId, agentId, skillId: i.skillId, enabled: i.enabled })
-      .onConflictDoUpdate({ target: [agentSkills.agentId, agentSkills.skillId], set: { enabled: i.enabled } });
+      .values(ids.map((skillId) => ({ orgId, agentId, skillId, enabled: last.get(skillId) === true })))
+      .onConflictDoUpdate({
+        target: [agentSkills.agentId, agentSkills.skillId],
+        set: { enabled: sql`excluded.enabled` },
+      });
   }
   await recordAudit(db, {
     orgId,

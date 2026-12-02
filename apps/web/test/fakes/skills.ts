@@ -32,6 +32,8 @@ export function createFakeSkills(
   github: () => "none" | "refused" | "ok" = () => "none",
 ): ApiClient["skills"] {
   const assigned = new Map<string, Set<string>>();
+  /** The agents the seed made: one the fake hasn't seen besides these was made later, with the defaults on. */
+  const seeded = new Set<string>();
   /** Names of skills removed here: a pick named like one replaces it, as the server says. */
   const removed = new Set<string>();
   /** A waiting update a person chose, as it was: Desfazer makes it wait again. */
@@ -42,6 +44,7 @@ export function createFakeSkills(
     const list: SkillDetail[] = [];
     if (!ctx.seed) return list;
     const agents = await ctx.lookup.agents(orgId);
+    for (const a of agents) seeded.add(a.id);
     const now = ctx.now().toISOString();
     const add = (s: Omit<SkillDetail, "id" | "metadata" | "createdAt" | "updatedAt">) => {
       const skill: SkillDetail = { ...s, id: mockId("skill"), metadata: {}, createdAt: now, updatedAt: now };
@@ -156,11 +159,23 @@ export function createFakeSkills(
           : c,
     );
   };
-  const forAgent = async (orgId: string, agentId: string) =>
-    (await store(orgId)).map(({ body: _b, files: _f, ...s }) => ({
+  /** An agent's skills: one made after the seed starts with "Ligar em agentes novos" on, as the server's createAgent does. */
+  const setOf = async (orgId: string, agentId: string) => {
+    const list = await store(orgId);
+    let set = assigned.get(agentId);
+    if (!set) {
+      set = new Set(seeded.has(agentId) ? [] : list.filter((s) => s.defaultForNewAgents).map((s) => s.id));
+      assigned.set(agentId, set);
+    }
+    return set;
+  };
+  const forAgent = async (orgId: string, agentId: string) => {
+    const set = await setOf(orgId, agentId);
+    return (await store(orgId)).map(({ body: _b, files: _f, ...s }) => ({
       ...clone(s),
-      enabled: assigned.get(agentId)?.has(s.id) ?? false,
+      enabled: set.has(s.id),
     }));
+  };
   return {
     list: async (orgId) => (await store(orgId)).map(({ body: _b, files: _f, ...s }) => clone(s)),
     get: async (orgId, id) => clone(await find(orgId, id)),
@@ -316,7 +331,12 @@ export function createFakeSkills(
     forAgent,
     setForAgent: async (orgId, agentId, skills) => {
       log("skills.setForAgent", orgId, agentId, skills);
-      assigned.set(agentId, new Set(skills.filter((s) => s.enabled).map((s) => s.skillId)));
+      // Like the server: only the skills sent change; the others stay as they were.
+      const set = await setOf(orgId, agentId);
+      for (const s of skills) {
+        if (s.enabled) set.add(s.skillId);
+        else set.delete(s.skillId);
+      }
       return forAgent(orgId, agentId);
     },
   };
