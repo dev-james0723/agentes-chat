@@ -8,6 +8,7 @@ import {
   COMPUTE_HUB_REQUEST_TIMEOUT_MS,
   COMPUTE_HUB_TIMEOUT_MS,
   HOST_MCP_TIMEOUT_MS,
+  type MachineRequest,
 } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
@@ -510,7 +511,8 @@ test("fixed compute approval is scoped to recipe, runtime, grant and routine; ne
         executors: {},
       }),
       call: async (_id, req, options) => {
-        if (req.op === "host_mcp" && req.request.action === "call" && req.request.tool === "compute_submit")
+        const request = req as MachineRequest;
+        if (request.op === "host_mcp" && request.request.action === "call" && request.request.tool === "compute_submit")
           submittedTimeouts.push(options?.timeoutMs);
         return (await handleRequest(
           { workspaceReal: root, exec: false, token: "synthetic-fixture-token", hostMcp: manager },
