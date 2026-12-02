@@ -404,6 +404,12 @@ describe("approving a proven request", () => {
     // A server without email: typed and filed by its job, unproven.
     await person("u_eva", "eva@example.com", true);
     await askToJoin(deps(), PUBLIC, { token, user: null, name: "Eva", email: "eva@example.com" }, NOW);
+    // The queued job files with the real clock, but the link was made at NOW: keep it open past today, or once the
+    // calendar passes its lifetime the job finds it expired and Eva's request is never filed.
+    await fx()
+      .db.update(schema.organizationInviteLinks)
+      .set({ expiresAt: new Date(Date.now() + 30 * DAY) })
+      .where(eq(schema.organizationInviteLinks.orgId, fx().org.id));
     await drainOutbox(fx().db, fx().handlers);
 
     const list = await listWaitingJoinRequests(fx().db, fx().owner.id, fx().org.id, NOW);

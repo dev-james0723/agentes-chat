@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -50,6 +50,8 @@ afterEach(async () => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 const hasPython = spawnSync("python3", ["--version"]).status === 0;
+// Real files, a real shell and the script's own 2 s settle per cycle: seconds each, more on a busy computer.
+setDefaultTimeout(120_000);
 const LATER = () => Date.now() + 120_000;
 
 async function world(fx: Fixture, options: { exec?: "real" | "throw"; mode?: "shadow" | "enforce" } = {}) {
