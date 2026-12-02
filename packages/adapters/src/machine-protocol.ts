@@ -8,7 +8,7 @@ import { type HostMcpReply, type HostMcpRequest, isHostMcpRequest, isMcpResultMe
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 67;
+export const MACHINE_PROTOCOL_VERSION = 68;
 /** Owner-registered project proof and a dedicated guarded turn. */
 export const PAPERCLIP_WORKSPACE_PROTOCOL = 66;
 /** MCP list capability and tool-result state for a run suspended by the gateway. */

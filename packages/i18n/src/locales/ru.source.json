@@ -1,4 +1,91 @@
 {
+  "computeHub.title": {
+    "value": "AC Compute Hub"
+  },
+  "computeHub.unit": {
+    "value": "CU"
+  },
+  "computeHub.hourlyUnit": {
+    "value": "CU/h"
+  },
+  "computeHub.subtitle": {
+    "value": "Existing Colab compute units only"
+  },
+  "computeHub.empty": {
+    "value": "No reviewed compute provider is connected."
+  },
+  "computeHub.balance": {
+    "value": "Available balance"
+  },
+  "computeHub.rate": {
+    "value": "Use per hour"
+  },
+  "computeHub.active": {
+    "value": "Active runtimes"
+  },
+  "computeHub.reserved": {
+    "value": "Reserved credits"
+  },
+  "computeHub.cap": {
+    "value": "Local CU ceiling"
+  },
+  "computeHub.settlement": {
+    "value": "Awaiting settlement"
+  },
+  "computeHub.unknown": {
+    "value": "Unresolved jobs"
+  },
+  "computeHub.jobs": {
+    "value": "Recent compute jobs"
+  },
+  "computeHub.observed": {
+    "value": "Observed {{time}}"
+  },
+  "computeHub.note": {
+    "value": "Reservations are estimates. No purchases or paid fallback."
+  },
+  "computeHub.ready": {
+    "value": "Ready for approved recipes"
+  },
+  "computeHub.blocked": {
+    "value": "Dispatch blocked"
+  },
+  "computeHub.readonly": {
+    "value": "Read-only"
+  },
+  "computeHub.authorization_required": {
+    "value": "Reconnect Google on the host."
+  },
+  "computeHub.no_grant": {
+    "value": "No current read grant."
+  },
+  "computeHub.offline": {
+    "value": "Host offline"
+  },
+  "computeHub.upgrade_required": {
+    "value": "Update the host runner."
+  },
+  "computeHub.unavailable": {
+    "value": "Provider unavailable."
+  },
+  "computeHub.job.held": {
+    "value": "Reserved"
+  },
+  "computeHub.job.running": {
+    "value": "Running"
+  },
+  "computeHub.job.settlement_pending": {
+    "value": "Settlement pending"
+  },
+  "computeHub.job.settled": {
+    "value": "Settled"
+  },
+  "computeHub.job.released": {
+    "value": "Released"
+  },
+  "computeHub.job.unknown": {
+    "value": "Unresolved"
+  },
   "openRouterFallback.title": {
     "value": "OpenRouter fallback"
   },

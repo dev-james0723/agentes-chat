@@ -232,7 +232,7 @@ const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionI
  * and the tools' own checks all come before or apart from it. A call outside a run (a mission task's) has no level.
  */
 export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, authority: RunAuthority | null): boolean {
-  return level === "never" && authority !== null && !asksByChoice(tool);
+  return level === "never" && authority !== null && !asksByChoice(tool) && !tool.hostComputeApproval;
 }
 
 /**
@@ -1717,7 +1717,11 @@ export function createToolGateway(deps: {
             : null;
         return askPerson(why, own ?? remember);
       }
-      const runCtx: ToolContext = { ...ctx, toolUseId: call.toolUseId };
+      const runCtx: ToolContext = {
+        ...ctx,
+        toolUseId: call.toolUseId,
+        ...(tool.hostComputeApproval ? { approved: Boolean(approvedBy || ownJob) } : {}),
+      };
       if (deps.nativeSkillReads) {
         nativeReadCall = await beginNativeSkillRead(
           runCtx,

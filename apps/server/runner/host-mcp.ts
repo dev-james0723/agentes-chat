@@ -486,9 +486,53 @@ export class HostMcpManager {
       if (Buffer.byteLength(JSON.stringify(tools)) > HOST_MCP_LIMITS.resultBytes) fail("catalog size limit");
       return { tools };
     }
+    // Fixed, owner-only read path. No arbitrary tool/args and no journal mutation:
+    // this is a live observation, not a new agent run or compute allocation.
+    if (r.action === "compute_snapshot") {
+      if (p.id !== "compute-hub" || p.agents[r.agentId]?.compute_status !== "read") fail("compute status denied");
+      const s = await this.session(p, sessionKey, generation, signal);
+      if (s.busy || signal.aborted || generation !== this.generation) fail("compute status unavailable");
+      s.busy = true;
+      try {
+        return hostMcpOutput(
+          await s.client.callTool({ name: "compute_status", arguments: { _org_id: r.orgId } }, undefined, {
+            signal,
+            timeout: p.timeoutMs,
+          }),
+        );
+      } finally {
+        s.busy = false;
+      }
+    }
     const access = p.agents[r.agentId]?.[r.tool] ?? "off";
     if (access === "off") fail("tool denied");
     if (access === "approval" && r.approved !== true) fail("tool requires approval");
+    let callArgs = r.args;
+    if (p.id === "compute-hub" && r.tool === "compute_status") {
+      if (Object.keys(r.args).length) fail("compute status arguments forbidden");
+      callArgs = { _org_id: r.orgId };
+    }
+    if (p.id === "compute-hub" && r.tool === "compute_submit") {
+      // The local profile must classify this effect as approval, even if an
+      // administrator accidentally tries to make it a read tool.
+      if (access !== "approval" || r.approved !== true) fail("compute requires approval");
+      if (
+        Object.keys(r.args).some((k) => !["gpu", "recipe", "why"].includes(k)) ||
+        !["CPU", "T4", "L4", "A100", "H100", "G4"].includes(String(r.args.gpu)) ||
+        typeof r.args.gpu !== "string" ||
+        typeof r.args.recipe !== "string" ||
+        (r.args.recipe !== "gpu-smoke" && !/^recipe-[a-f0-9]{64}$/.test(r.args.recipe)) ||
+        (r.args.gpu === "CPU" && r.args.recipe === "gpu-smoke")
+      )
+        fail("compute arguments outside exact reviewed recipe identity");
+      // Stable, server-authenticated identity; no agent-supplied id, files or code.
+      callArgs = {
+        gpu: r.args.gpu,
+        recipe: r.args.recipe,
+        _job_id: sha(JSON.stringify([r.orgId, r.machineId, r.profileId, r.agentId, r.runId, r.callId])),
+        _org_id: r.orgId,
+      };
+    }
     const argsHash = sha(JSON.stringify([r.revision, r.tool, r.args]));
     const key = sha(JSON.stringify([binding, r.runId, r.callId]));
     const cached = await this.transaction(async () => {
@@ -516,7 +560,7 @@ export class HostMcpManager {
       s.busy = true;
       let result: unknown;
       try {
-        result = await s.client.callTool({ name: r.tool, arguments: r.args }, undefined, {
+        result = await s.client.callTool({ name: r.tool, arguments: callArgs }, undefined, {
           signal,
           timeout: p.timeoutMs,
         });

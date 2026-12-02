@@ -9,6 +9,7 @@ import {
   connectOverHttp,
   connectorIconFile,
   connectorListing,
+  getComputeHubStatus,
   listCustomServers,
   listHostMcpProfiles,
   MCP_PRESETS,
@@ -155,6 +156,59 @@ export function customConnectorRoutes(deps: AppDeps) {
     if (!hub) throw new ValidationError("Host MCP is unavailable");
     return { db, hub };
   };
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/connectors/compute-hub/status",
+      tags,
+      security,
+      summary: "Owner-visible live Compute Hub status; no allocation or purchase",
+      request: { params: OrgParams },
+      responses: {
+        200: json(
+          z.object({
+            providers: z.array(
+              z.object({
+                connectionId: z.uuid(),
+                label: z.string(),
+                state: z.enum([
+                  "balance_verified",
+                  "authorization_required",
+                  "unavailable",
+                  "no_grant",
+                  "offline",
+                  "upgrade_required",
+                ]),
+                observedAt: z.string().optional(),
+                balanceMcu: z.number().optional(),
+                rateMcu: z.number().optional(),
+                activeAssignments: z.number().optional(),
+                dispatchEnabled: z.boolean().optional(),
+                admissionReady: z.boolean().optional(),
+                capMcu: z.number().optional(),
+                reservedMcu: z.number().optional(),
+                activeJobs: z.number().optional(),
+                settlementPendingJobs: z.number().optional(),
+                unknownJobs: z.number().optional(),
+                jobs: z
+                  .array(
+                    z.object({
+                      id: z.string(),
+                      gpu: z.enum(["CPU", "T4", "L4", "A100", "H100", "G4"]),
+                      state: z.enum(["held", "running", "unknown", "settlement_pending", "settled", "released"]),
+                      reservedMcu: z.number(),
+                    }),
+                  )
+                  .optional(),
+              }),
+            ),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => c.json(await getComputeHubStatus(host(), c.get("user").id, c.req.valid("param").orgId), 200),
+  );
   const HostMachineParams = OrgParams.extend({ machineId: z.uuid() });
   app.openapi(
     createRoute({

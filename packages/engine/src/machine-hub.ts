@@ -355,7 +355,7 @@ type RpcReply = { ok: true; data: unknown } | { ok: false; error: { code: string
 export function isNewWork(request: MachineRequest) {
   switch (request.op) {
     case "host_mcp":
-      return request.request.action === "catalog" || request.request.action === "call";
+      return ["catalog", "call", "compute_snapshot"].includes(request.request.action);
     case "task.status":
     case "task.cancel":
     case "task.output":

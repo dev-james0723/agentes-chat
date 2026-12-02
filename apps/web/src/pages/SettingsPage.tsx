@@ -76,6 +76,7 @@ import { EndpointForm } from "@/components/ai/EndpointForm";
 import { WhoPicksSection } from "@/components/ai/Jev";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { CleanWorkspaceSection } from "@/components/CleanWorkspace";
+import { ComputeHubCard } from "@/components/ComputeHub";
 import { ConnectorsSection } from "@/components/Connectors";
 import { CostPerSuccessCard } from "@/components/CostPerSuccess";
 import { CreditContinuityCard } from "@/components/CreditContinuityCard";
@@ -1159,6 +1160,7 @@ function UsageSection() {
       <CreditContinuityCard />
       <OpenRouterFallbackCard />
       <GlobalModelRouterCard />
+      <ComputeHubCard />
       {composio.data && showsComposioUsage(composio.data) && (
         <Card>
           <span className="small">{composioUsageText(t, i18n.language, composio.data)}</span>

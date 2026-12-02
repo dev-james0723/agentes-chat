@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "Yalnızca mevcut Colab işlem birimleri",
+    "empty": "İncelenmiş bir işlem sağlayıcısı bağlı değil.",
+    "balance": "Kullanılabilir bakiye",
+    "rate": "Saatlik kullanım",
+    "active": "Etkin çalışma ortamları",
+    "reserved": "Ayrılan krediler",
+    "cap": "Yerel CU sınırı",
+    "settlement": "Hesaplaşma bekleniyor",
+    "unknown": "Çözümlenmemiş görevler",
+    "jobs": "Son işlem görevleri",
+    "observed": "Gözlem zamanı: {{time}}",
+    "note": "Ayrılan miktarlar tahminidir. Satın alma veya ücretli alternatif yoktur.",
+    "ready": "Onaylı tarifler için hazır",
+    "blocked": "Yürütme engellendi",
+    "readonly": "Salt okunur",
+    "authorization_required": "Bilgisayarda Google bağlantısını yenileyin.",
+    "no_grant": "Geçerli okuma izni yok.",
+    "offline": "Bilgisayar çevrimdışı",
+    "upgrade_required": "Bilgisayardaki çalıştırıcıyı güncelleyin.",
+    "unavailable": "Sağlayıcı kullanılamıyor.",
+    "job": {
+      "held": "Ayrıldı",
+      "running": "Çalışıyor",
+      "settlement_pending": "Hesaplaşma bekliyor",
+      "settled": "Hesaplandı",
+      "released": "Serbest bırakıldı",
+      "unknown": "Çözümlenmedi"
+    }
+  },
   "openRouterFallback": {
     "title": "OpenRouter yedek seçeneği",
     "intro": "Önce abonelikler kullanılır. Uygun ajanlar ve rutinler aylık 50 USD tutarında ayrı bir limiti paylaşır.",

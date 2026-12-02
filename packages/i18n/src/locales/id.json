@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "Hanya unit komputasi Colab yang sudah tersedia",
+    "empty": "Belum ada penyedia yang ditinjau dan terhubung.",
+    "balance": "Saldo tersedia",
+    "rate": "Pemakaian per jam",
+    "active": "Runtime aktif",
+    "reserved": "Kredit yang dicadangkan",
+    "cap": "Batas CU lokal",
+    "settlement": "Menunggu penyelesaian",
+    "unknown": "Tugas belum terselesaikan",
+    "jobs": "Tugas komputasi terbaru",
+    "observed": "Diamati pada {{time}}",
+    "note": "Cadangan adalah perkiraan. Tanpa pembelian atau alternatif berbayar.",
+    "ready": "Siap menjalankan resep yang disetujui",
+    "blocked": "Eksekusi diblokir",
+    "readonly": "Hanya baca",
+    "authorization_required": "Hubungkan kembali Google di komputer.",
+    "no_grant": "Tidak ada izin baca yang berlaku.",
+    "offline": "Komputer luring",
+    "upgrade_required": "Perbarui runner komputer.",
+    "unavailable": "Penyedia tidak tersedia.",
+    "job": {
+      "held": "Dicadangkan",
+      "running": "Sedang berjalan",
+      "settlement_pending": "Penyelesaian tertunda",
+      "settled": "Diselesaikan",
+      "released": "Dilepas",
+      "unknown": "Belum terselesaikan"
+    }
+  },
   "openRouterFallback": {
     "title": "Cadangan OpenRouter",
     "intro": "Utamakan langganan. Agen dan rutinitas yang memenuhi syarat berbagi batas bulanan terpisah sebesar 50 USD.",

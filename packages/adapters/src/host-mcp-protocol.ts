@@ -1,5 +1,7 @@
 /** Owner-configured stdio MCP over the existing authenticated machine channel. Never carries commands or env values. */
 export const HOST_MCP_PROTOCOL = 67;
+/** Fixed owner-only compute snapshot; older runners retain ordinary host MCP. */
+export const COMPUTE_HUB_PROTOCOL = 68;
 export const HOST_MCP_LIMITS = { tools: 1000, argsChars: 1024 * 1024, resultBytes: 6 * 1024 * 1024 };
 export type HostMcpAccess = "read" | "approval" | "off";
 export interface HostMcpIdentity {
@@ -36,6 +38,7 @@ export interface HostMcpOutput {
 export type HostMcpRequest =
   | (HostMcpIdentity & { action: "profiles"; actorId: string })
   | (HostMcpBinding & { action: "catalog" })
+  | (HostMcpBinding & { action: "compute_snapshot"; actorId: string })
   | (HostMcpBinding & { action: "close" })
   | (HostMcpBinding & {
       action: "call";
@@ -83,6 +86,9 @@ export function isHostMcpRequest(v: unknown): v is HostMcpRequest {
       )
         return false;
       if (v.approved !== undefined && typeof v.approved !== "boolean") return false;
+    } else if (v.action === "compute_snapshot") {
+      keys.push("actorId");
+      if (v.profileId !== "compute-hub" || !id(v.actorId)) return false;
     } else if (v.action === "reconcile") {
       keys.push("actorId", "runId", "callId", "decision");
       if (
