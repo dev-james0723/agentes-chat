@@ -222,6 +222,7 @@ import type {
   Skill,
   SkillDetail,
   SkillPick,
+  SkillResearch,
   SkillSettings,
   SkillSourceUpdate,
   SpeechKey,
@@ -1392,6 +1393,21 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       settings: (orgId) => request<SkillSettings>(`${org(orgId)}/skill-settings`),
       saveSettings: (orgId, input) =>
         request<SkillSettings>(`${org(orgId)}/skill-settings`, { method: "PUT", json: input }),
+      promote: (orgId, id, input) => request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}/promote`, { json: input }),
+      canaries: async (orgId) => (await request<{ agentIds: string[] }>(`${org(orgId)}/skill-canaries`)).agentIds,
+      setCanary: (orgId, agentId, on) =>
+        request<{ skillCanary: boolean }>(`${org(orgId)}/agents/${enc(agentId)}/skill-canary`, {
+          method: "PUT",
+          json: { on },
+        }),
+      research: async (orgId) =>
+        (await request<{ research: SkillResearch[] }>(`${org(orgId)}/skill-research`)).research,
+      releaseResearch: (orgId, id) =>
+        request<SkillResearch>(`${org(orgId)}/skill-research/${enc(id)}/release`, { json: {} }),
+      convertResearch: (orgId, id, skillMarkdown) =>
+        request<{ research: SkillResearch; skill: SkillDetail }>(`${org(orgId)}/skill-research/${enc(id)}/convert`, {
+          json: { skillMarkdown },
+        }),
     },
     access: {
       get: (orgId, agentId) => request<AgentAccess>(`${org(orgId)}/agents/${enc(agentId)}/access`),

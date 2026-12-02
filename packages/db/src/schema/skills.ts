@@ -10,6 +10,56 @@ import { organizations } from "./tenancy";
  * (`load_skill`). No code runs: scripts are kept as "ignored" until the
  * sandbox exists (ADR 0020).
  */
+/** A skill's release (ADR 0215). */
+export type SkillRelease = "stable" | "candidate";
+
+/** Who promoted a candidate, on what evidence (ADR 0215). Free text is evidence references, never instructions. */
+export interface SkillPromotion {
+  at: string;
+  /** The person who authorized it, signed in. */
+  byUserId: string;
+  /** The independent reviewer: an agent or a person other than the one who made the candidate. */
+  reviewer: { agentId?: string; userId?: string; verdict: string };
+  /** Where the local CI run is (a receipt path or commit) and what it said. */
+  ci: string;
+  /** The canary agent it ran on and what came of it. */
+  canary: { agentId: string; result: string };
+  /** The version of the candidate that was promoted, and of the stable skill it made. */
+  candidateVersion: number;
+  stableVersion?: number;
+}
+
+/** `skills.release_record` (ADR 0215). */
+export interface SkillReleaseRecord {
+  /** A candidate made from a new version of a stable skill: that skill. */
+  candidateOf?: string;
+  /** Where the candidate came from: a person's save, an update from its link, or research (`skill_research`). */
+  from?: "person" | "link" | "research";
+  researchId?: string;
+  promoted?: SkillPromotion;
+}
+
+/** Where a piece of research came from (ADR 0215): a link the agent read, and when. Untrusted. */
+export interface SkillResearchSource {
+  url: string;
+  title?: string;
+  retrievedAt?: string;
+}
+
+/**
+ * Research waiting to become a skill (ADR 0215): `private` (only its source owner sees it), `submitted` (released
+ * for review), `reviewed`, `rejected`, or `converted` (a person made a candidate skill from it).
+ */
+export type SkillResearchState = "private" | "submitted" | "reviewed" | "rejected" | "converted";
+
+export interface SkillResearchReview {
+  at: string;
+  agentId?: string;
+  userId?: string;
+  verdict: "recommend" | "revise" | "reject";
+  notes: string;
+}
+
 /** A changed file that runs, as its link has it now (`before` null: new); texts null past what the page shows. */
 export interface SkillPendingFile {
   path: string;
@@ -71,6 +121,14 @@ export const skills = pgTable(
     locked: boolean().notNull().default(false),
     /** "Agentes melhoram as skills sozinhos" for this skill; null: the workspace's setting. */
     agentsImprove: boolean(),
+    /**
+     * Its release (ADR 0215): `stable` serves every agent it is on; `candidate` serves only canary agents
+     * (`agents.skill_canary`) until a person promotes it. With the workspace's release gate on, a new skill, and a new
+     * version of a stable one, land as candidates.
+     */
+    release: text().$type<SkillRelease>().notNull().default("stable"),
+    /** The release gate's record: the stable skill a candidate would update, and how it was promoted. */
+    releaseRecord: jsonb().$type<SkillReleaseRecord>(),
     /** `load_skill` calls, for an agent-made skill's decay. */
     useCount: integer().notNull().default(0),
     lastUsedAt: timestamp({ withTimezone: true }),
@@ -247,4 +305,41 @@ export const skillSyncs = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.skillId, t.version), index().on(t.orgId)],
+);
+
+/**
+ * Research an agent brought for a skill (ADR 0215): text only, never loaded or run, with where it came from. It starts
+ * `private` to the person behind the run (its source owner, as ADR 0191 keeps a private draft), who releases it for an
+ * independent review; a person who manages agents turns it into a candidate skill. Nothing here is a skill.
+ */
+export const skillResearch = pgTable(
+  "skill_research",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    agentId: uuid().references(() => agents.id, { onDelete: "set null" }),
+    runId: uuid(),
+    /** The person behind the run: only they see it until they release it. Null: no person, managers see it. */
+    ownerUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** The skill it would change, if any (by id; a new skill has none). */
+    targetSkillId: uuid().references(() => skills.id, { onDelete: "set null" }),
+    title: text().notNull(),
+    /** The proposed text, kept as text: untrusted, never served by `load_skill`, never executed. */
+    material: text().notNull(),
+    materialSha256: text().notNull(),
+    sources: jsonb().$type<SkillResearchSource[]>().notNull().default([]),
+    state: text().$type<SkillResearchState>().notNull().default("private"),
+    releasedAt: timestamp({ withTimezone: true }),
+    releasedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    review: jsonb().$type<SkillResearchReview>(),
+    /** The candidate skill a person made from it. */
+    candidateSkillId: uuid().references(() => skills.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.orgId, t.state)],
 );

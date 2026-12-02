@@ -30,6 +30,7 @@ import {
   PRIVATE_PUBLICATION_DEFER,
   preflightPrivatePublication,
 } from "../private-skill-publication";
+import { releaseGateOn } from "../skill-release-gate";
 import { queueSkillSync } from "../skill-sync";
 import { restoreSkillSnapshot, type SkillSnapshot } from "../skill-updates";
 import {
@@ -84,7 +85,7 @@ export interface SkillChange {
   skill?: SkillRow;
   proposalIds: string[];
   scripts: string[];
-  why?: "outside" | "person" | "locked";
+  why?: "outside" | "person" | "locked" | "release";
 }
 
 /**
@@ -241,16 +242,23 @@ export async function changeSkillAsAgent(
     return { action: "unchanged", proposalIds: [], scripts: [] };
   await assertSkillChangeRoom(ctx.db, ctx, skill.id);
 
+  // The release gate (ADR 0215): a stable skill changes only by promotion. Any agent's change to it is a proposal, and
+  // accepting the proposal writes its candidate. A consented private publication (ADR 0191) of a stable skill defers
+  // with its fixed text: the gate only ever narrows what that guard lets through.
+  const gated = skill.release === "stable" && (await releaseGateOn(ctx.db, ctx.orgId));
+  if (gated && publicationCtx.privatePublicationApprovalId) throw new ForbiddenError(PRIVATE_PUBLICATION_DEFER);
   const why =
     trust === "low"
       ? "outside"
-      : own || asked?.decides || publicationCtx.privatePublicationApprovalId
-        ? undefined
-        : skill.locked
-          ? "locked"
-          : (await agentsImproveSkill(ctx.db, skill))
-            ? undefined
-            : "person";
+      : gated
+        ? "release"
+        : own || asked?.decides || publicationCtx.privatePublicationApprovalId
+          ? undefined
+          : skill.locked
+            ? "locked"
+            : (await agentsImproveSkill(ctx.db, skill))
+              ? undefined
+              : "person";
   const proposalIds: string[] = [];
   const propose = async (body: string, file?: { path: string; text: string }) => {
     const p = await proposeSkillChange(

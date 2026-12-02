@@ -82,6 +82,7 @@ import {
   createSessionScreening,
   createSetStatusToolSource,
   createSetupToolSource,
+  createSkillResearchToolSource,
   createSkillToolSource,
   createSpeechSettings,
   createStreamBroker,
@@ -529,6 +530,8 @@ export function buildEngine(o: EngineOptions) {
         judge: context.judge,
         computer: sandbox,
       }),
+      // Research intake (ADR 0215): inert, private-to-its-owner text with sources; no skill is written here.
+      createSkillResearchToolSource(),
       // Drafts default off. A connected computer is never a qualified Foundry executor.
       foundry.source,
       createCalendarToolSource({ db, pubsub: adapters.pubsub, publicUrl: config.PUBLIC_URL }),

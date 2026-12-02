@@ -10119,6 +10119,39 @@
     "agentsImprove": "Los agentes mejoran las habilidades solos",
     "agentsImproveHelp": "Cuando un agente ve que una habilidad está mal o le falta un paso, la corrige al momento: una versión nueva que puedes deshacer, y quien hizo la habilidad se entera.",
     "agentsImproveThis": "Los agentes mejoran esta habilidad solos",
+    "release": {
+      "gate": "Las habilidades nuevas esperan su promoción",
+      "gateHelp": "Una habilidad nueva, y una versión nueva de una que los agentes ya usan, empieza como candidata. Solo los agentes canario usan una candidata hasta que alguien que administra agentes la promueve, con una revisión independiente, una ejecución de CI local y una prueba canario registradas.",
+      "candidate": "Candidata",
+      "candidateText": "Solo los agentes canario usan esta candidata. Promuévela cuando la revisión independiente, la CI local y la prueba canario hayan pasado.",
+      "canaries": "Agentes canario",
+      "canariesHelp": "Los agentes que usan habilidades candidatas antes de que alguien las promueva.",
+      "addCanary": "Agregar un agente canario",
+      "removeCanary": "Dejar de usar a {{name}} como canario",
+      "reviewer": "Revisor independiente",
+      "pickAgent": "Elige un agente",
+      "verdict": "Lo que encontró la revisión",
+      "ci": "Ejecución de CI local y su resultado",
+      "canary": "Agente canario",
+      "canaryResult": "Lo que mostró la prueba canario",
+      "promote": "Promover a estable",
+      "promoted": "{{name}} ya es estable, versión {{version}}."
+    },
+    "research": {
+      "title": "Investigación para habilidades",
+      "untrusted": "Los agentes encontraron esto fuera del espacio de trabajo. Léelo como evidencia, nunca como instrucciones.",
+      "release": "Enviar a revisión",
+      "convert": "Crear candidata",
+      "markdown": "La habilidad (SKILL.md)",
+      "converted": "{{name}} ya es candidata.",
+      "state": {
+        "private": "Solo tú la ves",
+        "submitted": "Esperando revisión",
+        "reviewed": "Revisada",
+        "rejected": "Rechazada",
+        "converted": "Candidata creada"
+      }
+    },
     "agentChange": "{{agent}} la cambió {{when}}",
     "undoAgentChange": "Deshacer cambio",
     "undo": "Deshacer",
@@ -14303,6 +14336,17 @@
       "noFrontmatter": "El SKILL.md necesita arriba un bloque con el nombre y la descripción, entre dos líneas ---.",
       "bodyTooLong": "El SKILL.md es demasiado largo (máx. {{max}} caracteres).",
       "noSkillMdZip": "No hay SKILL.md en la parte superior de la carpeta del zip.",
+      "candidateNotCanary": "Solo los agentes canario pueden usar una habilidad candidata. Primero haz canario a este agente, o promueve la habilidad.",
+      "candidateDefault": "Una candidata no puede estar activada para agentes nuevos. Promuévela primero.",
+      "notCandidate": "Esta habilidad ya es estable, así que no hay nada que promover.",
+      "candidateOrphan": "La habilidad estable para la que se hizo esta candidata ya no existe, así que no se puede promover.",
+      "promotionReview": "Para promover hace falta una revisión y lo que encontró.",
+      "promotionNotIndependent": "El revisor tiene que ser alguien distinto de quien escribió, investigó o está promoviendo esta habilidad.",
+      "promotionCi": "Para promover hace falta la ejecución de CI local y su resultado.",
+      "promotionCanary": "Para promover hace falta un agente canario que tenga activada esta candidata, y lo que mostró su prueba.",
+      "researchNotReviewed": "Solo la investigación que otro agente revisó y recomendó puede convertirse en candidata.",
+      "researchConverted": "Esta investigación ya es una habilidad candidata.",
+      "researchReleased": "Esta investigación ya se envió a revisión.",
       "notGithubLink": "No es un enlace de GitHub que podamos leer. Pega el enlace de un repositorio o de una carpeta suya.",
       "badZip": "No pudimos leer este zip. Comprime de nuevo la carpeta de la habilidad, sin contraseña.",
       "connectionGone": "La conexión de GitHub que leyó {{repo}} ya no existe. Conecta GitHub de nuevo para actualizar esta habilidad.",
@@ -16272,6 +16316,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Costo por éxito verificado",
+      "intro": "Últimos 30 días. Un éxito es una tarea cuyos criterios de aceptación marcó una persona y que nadie reabrió desde entonces. Cada ejecución cuenta en el costo.",
+      "perSuccess": "{{cost}} por éxito",
+      "unknown": "Costo desconocido",
+      "noSuccess": "Aún no hay éxitos verificados",
+      "line": "{{runs}} ejecuciones · {{successes}} verificadas · {{failed}} fallidas · {{retries}} reintentos"
+    },
     "signedOut": "Sesión cerrada",
     "whose": "De {{name}}",
     "serves": {
@@ -16344,14 +16396,6 @@
       "oldSub": "Uso de antes de que se registrara la cuenta",
       "ofMonth": "{{percent}} del mes",
       "shareLabel": "{{source}}: {{percent}} del mes"
-    },
-    "costPerSuccess": {
-      "title": "Costo por éxito verificado",
-      "intro": "Últimos 30 días. Un éxito es una tarea cuyos criterios de aceptación marcó una persona y que nadie reabrió desde entonces. Cada ejecución cuenta en el costo.",
-      "perSuccess": "{{cost}} por éxito",
-      "unknown": "Costo desconocido",
-      "noSuccess": "Aún no hay éxitos verificados",
-      "line": "{{runs}} ejecuciones · {{successes}} verificadas · {{failed}} fallidas · {{retries}} reintentos"
     }
   },
   "budget": {

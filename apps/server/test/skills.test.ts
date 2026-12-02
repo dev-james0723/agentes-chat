@@ -388,11 +388,11 @@ test("Agentes melhoram as skills sozinhos: on by default, who manages agents tur
   const member = await joinByInvitation(t, owner, orgId, "member@example.com");
   const settings = `/api/app/organizations/${orgId}/skill-settings`;
 
-  expect(await (await member(settings)).json()).toEqual({ agentsImprove: true });
+  expect(await (await member(settings)).json()).toEqual({ agentsImprove: true, releaseGate: false });
   expect((await member(settings, { method: "PUT", json: { agentsImprove: false } })).status).toBe(403);
   const off = await owner(settings, { method: "PUT", json: { agentsImprove: false } });
-  expect([off.status, await off.json()]).toEqual([200, { agentsImprove: false }]);
-  expect(await (await member(settings)).json()).toEqual({ agentsImprove: false });
+  expect([off.status, await off.json()]).toEqual([200, { agentsImprove: false, releaseGate: false }]);
+  expect(await (await member(settings)).json()).toEqual({ agentsImprove: false, releaseGate: false });
 
   const created = await owner(`/api/app/organizations/${orgId}/skills`, {
     json: { name: "deploy", description: "Deploys.", body: "# deploy" },

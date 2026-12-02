@@ -40,6 +40,7 @@ export function createFakeSkills(
   const chosen = new Map<string, Pick<SkillDetail, "body" | "pendingUpdate" | "pending">>();
   /** "Agentes melhoram as skills sozinhos" per workspace (on unless saved off). */
   const settingsOf = new Map<string, boolean>();
+  const gateOf = new Map<string, boolean>();
   const store = perOrg(async (orgId) => {
     const list: SkillDetail[] = [];
     if (!ctx.seed) return list;
@@ -322,11 +323,15 @@ export function createFakeSkills(
       if (i >= 0) list.splice(i, 1);
       for (const set of assigned.values()) set.delete(id);
     },
-    settings: async (orgId) => ({ agentsImprove: settingsOf.get(orgId) ?? true }),
+    settings: async (orgId) => ({
+      agentsImprove: settingsOf.get(orgId) ?? true,
+      releaseGate: gateOf.get(orgId) ?? false,
+    }),
     saveSettings: async (orgId, input) => {
       log("skills.saveSettings", orgId, input);
-      settingsOf.set(orgId, input.agentsImprove);
-      return { agentsImprove: input.agentsImprove };
+      if (input.agentsImprove !== undefined) settingsOf.set(orgId, input.agentsImprove);
+      if (input.releaseGate !== undefined) gateOf.set(orgId, input.releaseGate);
+      return { agentsImprove: settingsOf.get(orgId) ?? true, releaseGate: gateOf.get(orgId) ?? false };
     },
     forAgent,
     setForAgent: async (orgId, agentId, skills) => {

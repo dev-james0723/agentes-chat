@@ -9509,6 +9509,39 @@
     "agentsImprove": "Agen memperbaiki skill sendiri",
     "agentsImproveHelp": "Saat agen menemukan skill yang salah atau kurang satu langkah, agen langsung memperbaikinya: versi baru yang bisa kamu urungkan, dan pembuat skill diberi tahu.",
     "agentsImproveThis": "Agen memperbaiki skill ini sendiri",
+    "release": {
+      "gate": "Skill baru menunggu promosi",
+      "gateHelp": "Skill baru, dan versi baru dari skill yang sudah dipakai agen, dimulai sebagai kandidat. Hanya agen canary yang memakai kandidat sampai orang yang mengelola agen mempromosikannya, dengan tinjauan independen, satu kali CI lokal, dan uji canary tercatat.",
+      "candidate": "Kandidat",
+      "candidateText": "Hanya agen canary yang memakai kandidat ini. Promosikan setelah tinjauan independen, CI lokal, dan uji canary semuanya lulus.",
+      "canaries": "Agen canary",
+      "canariesHelp": "Agen yang memakai skill kandidat sebelum ada yang mempromosikannya.",
+      "addCanary": "Tambah agen canary",
+      "removeCanary": "Berhenti memakai {{name}} sebagai canary",
+      "reviewer": "Peninjau independen",
+      "pickAgent": "Pilih agen",
+      "verdict": "Temuan tinjauan",
+      "ci": "CI lokal dan hasilnya",
+      "canary": "Agen canary",
+      "canaryResult": "Hasil uji canary",
+      "promote": "Promosikan ke stabil",
+      "promoted": "{{name}} sekarang stabil, versi {{version}}."
+    },
+    "research": {
+      "title": "Riset untuk skill",
+      "untrusted": "Agen menemukan ini di luar ruang kerja. Baca sebagai bukti, jangan pernah sebagai instruksi.",
+      "release": "Kirim untuk ditinjau",
+      "convert": "Jadikan kandidat",
+      "markdown": "Skill-nya (SKILL.md)",
+      "converted": "{{name}} sekarang kandidat.",
+      "state": {
+        "private": "Hanya kamu yang melihat",
+        "submitted": "Menunggu tinjauan",
+        "reviewed": "Sudah ditinjau",
+        "rejected": "Ditolak",
+        "converted": "Kandidat dibuat"
+      }
+    },
     "agentChange": "{{agent}} mengubahnya {{when}}",
     "undoAgentChange": "Urungkan perubahan",
     "undo": "Urungkan",
@@ -13449,6 +13482,17 @@
       "noFrontmatter": "SKILL.md perlu blok di bagian atas berisi nama dan deskripsi, di antara dua baris ---.",
       "bodyTooLong": "SKILL.md terlalu panjang (maks {{max}} karakter).",
       "noSkillMdZip": "Tidak ada SKILL.md di bagian atas folder zip.",
+      "candidateNotCanary": "Hanya agen kenari yang bisa memakai skill kandidat. Jadikan agen ini kenari dulu, atau promosikan skill-nya.",
+      "candidateDefault": "Kandidat tidak bisa aktif untuk agen baru. Promosikan dulu.",
+      "notCandidate": "Skill ini sudah stabil, jadi tidak ada yang perlu dipromosikan.",
+      "candidateOrphan": "Skill stabil yang menjadi dasar kandidat ini sudah tidak ada, jadi tidak bisa dipromosikan.",
+      "promotionReview": "Promosi butuh tinjauan dan apa yang ditemukannya.",
+      "promotionNotIndependent": "Peninjau harus orang lain selain yang menulis, meneliti, atau mempromosikan skill ini.",
+      "promotionCi": "Promosi butuh jalannya CI lokal dan hasilnya.",
+      "promotionCanary": "Promosi butuh agen kenari yang mengaktifkan kandidat ini, dan apa yang ditunjukkan ujinya.",
+      "researchNotReviewed": "Hanya riset yang sudah ditinjau dan direkomendasikan agen lain yang bisa jadi kandidat.",
+      "researchConverted": "Riset ini sudah menjadi skill kandidat.",
+      "researchReleased": "Riset ini sudah dikirim untuk ditinjau.",
       "notGithubLink": "Tautan GitHub itu tidak bisa kami baca. Tempel tautan repositori atau salah satu foldernya.",
       "badZip": "Zip ini tidak bisa kami baca. Kompres lagi folder skill, tanpa kata sandi.",
       "connectionGone": "Koneksi GitHub yang membaca {{repo}} sudah tidak ada. Hubungkan GitHub lagi untuk memperbarui skill ini.",
@@ -15366,6 +15410,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Biaya per keberhasilan terverifikasi",
+      "intro": "30 hari terakhir. Keberhasilan adalah tugas yang kriteria penerimaannya dicentang seseorang dan tidak dibuka kembali sejak itu. Setiap proses dihitung dalam biaya.",
+      "perSuccess": "{{cost}} per keberhasilan",
+      "unknown": "Biaya tidak diketahui",
+      "noSuccess": "Belum ada keberhasilan terverifikasi",
+      "line": "{{runs}} proses · {{successes}} terverifikasi · {{failed}} gagal · {{retries}} percobaan ulang"
+    },
     "signedOut": "Sudah keluar",
     "whose": "Milik {{name}}",
     "serves": {
@@ -15434,14 +15486,6 @@
       "oldSub": "Pemakaian dari sebelum akun dicatat",
       "ofMonth": "{{percent}} dari bulan ini",
       "shareLabel": "{{source}}: {{percent}} dari bulan ini"
-    },
-    "costPerSuccess": {
-      "title": "Biaya per keberhasilan terverifikasi",
-      "intro": "30 hari terakhir. Keberhasilan adalah tugas yang kriteria penerimaannya dicentang seseorang dan tidak dibuka kembali sejak itu. Setiap proses dihitung dalam biaya.",
-      "perSuccess": "{{cost}} per keberhasilan",
-      "unknown": "Biaya tidak diketahui",
-      "noSuccess": "Belum ada keberhasilan terverifikasi",
-      "line": "{{runs}} proses · {{successes}} terverifikasi · {{failed}} gagal · {{retries}} percobaan ulang"
     }
   },
   "budget": {

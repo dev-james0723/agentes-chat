@@ -10491,6 +10491,39 @@
     "agentsImprove": "Agenci sami ulepszają umiejętności",
     "agentsImproveHelp": "Gdy agent zauważy, że umiejętność jest błędna albo brakuje w niej kroku, od razu ją poprawia: nowa wersja, którą możesz cofnąć, a osoba, która ją utworzyła, dostaje informację.",
     "agentsImproveThis": "Agenci sami ulepszają tę umiejętność",
+    "release": {
+      "gate": "Nowe umiejętności czekają na awans",
+      "gateHelp": "Nowa umiejętność i nowa wersja umiejętności, której agenci już używają, zaczyna jako kandydatka. Tylko agenci kanarkowi używają kandydatki, dopóki ktoś, kto zarządza agentami, jej nie awansuje, z zapisaną niezależną recenzją, lokalnym przebiegiem CI i testem kanarkowym.",
+      "candidate": "Kandydatka",
+      "candidateText": "Tylko agenci kanarkowi używają tej kandydatki. Awansuj ją, gdy niezależna recenzja, lokalne CI i test kanarkowy przejdą.",
+      "canaries": "Agenci kanarkowi",
+      "canariesHelp": "Agenci, którzy używają kandydatek, zanim ktoś je awansuje.",
+      "addCanary": "Dodaj agenta kanarkowego",
+      "removeCanary": "Przestań używać {{name}} jako kanarka",
+      "reviewer": "Niezależny recenzent",
+      "pickAgent": "Wybierz agenta",
+      "verdict": "Co wykazała recenzja",
+      "ci": "Lokalny przebieg CI i wynik",
+      "canary": "Agent kanarkowy",
+      "canaryResult": "Co pokazał test kanarkowy",
+      "promote": "Awansuj do stabilnej",
+      "promoted": "{{name}} jest teraz stabilna, wersja {{version}}."
+    },
+    "research": {
+      "title": "Badania dla umiejętności",
+      "untrusted": "Agenci znaleźli to poza obszarem roboczym. Czytaj to jako dowód, nigdy jako instrukcje.",
+      "release": "Wyślij do recenzji",
+      "convert": "Utwórz kandydatkę",
+      "markdown": "Umiejętność (SKILL.md)",
+      "converted": "{{name}} jest teraz kandydatką.",
+      "state": {
+        "private": "Widzisz tylko ty",
+        "submitted": "Czeka na recenzję",
+        "reviewed": "Zrecenzowane",
+        "rejected": "Odrzucone",
+        "converted": "Kandydatka utworzona"
+      }
+    },
     "agentChange": "{{agent}}: zmiana {{when}}",
     "undoAgentChange": "Cofnij zmianę",
     "undo": "Cofnij",
@@ -14851,6 +14884,17 @@
       "noFrontmatter": "SKILL.md musi mieć na górze blok z nazwą i opisem, między dwiema liniami ---.",
       "bodyTooLong": "SKILL.md jest za długi (maks. {{max}} znaków).",
       "noSkillMdZip": "Brak pliku SKILL.md na górze folderu w zipie.",
+      "candidateNotCanary": "Tylko agenci kanarkowi mogą używać umiejętności kandydującej. Najpierw zrób z tego agenta kanarka albo awansuj umiejętność.",
+      "candidateDefault": "Kandydat nie może być włączony dla nowych agentów. Najpierw go awansuj.",
+      "notCandidate": "Ta umiejętność jest już stabilna, więc nie ma czego awansować.",
+      "candidateOrphan": "Stabilnej umiejętności, dla której powstał ten kandydat, już nie ma, więc nie można go awansować.",
+      "promotionReview": "Awans wymaga przeglądu i tego, co wykazał.",
+      "promotionNotIndependent": "Recenzent musi być kimś innym niż ten, kto napisał, zbadał lub awansuje tę umiejętność.",
+      "promotionCi": "Awans wymaga uruchomienia lokalnego CI i jego wyniku.",
+      "promotionCanary": "Awans wymaga agenta kanarkowego z włączonym tym kandydatem i tego, co pokazał jego test.",
+      "researchNotReviewed": "Kandydatem może zostać tylko badanie, które inny agent przejrzał i polecił.",
+      "researchConverted": "To badanie jest już umiejętnością kandydującą.",
+      "researchReleased": "To badanie zostało już wysłane do przeglądu.",
       "notGithubLink": "Nie możemy odczytać tego linku do GitHub. Wklej link do repozytorium lub folderu w nim.",
       "badZip": "Nie udało się odczytać tego zipa. Spakuj folder umiejętności jeszcze raz, bez hasła.",
       "connectionGone": "Połączenie z GitHub, które odczytało {{repo}}, już nie istnieje. Połącz ponownie GitHub, żeby zaktualizować tę umiejętność.",
@@ -16847,6 +16891,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Koszt na zweryfikowany sukces",
+      "intro": "Ostatnie 30 dni. Sukces to zadanie, którego kryteria akceptacji zaznaczyła osoba i którego nikt od tego czasu nie otworzył ponownie. Każde uruchomienie wlicza się do kosztu.",
+      "perSuccess": "{{cost}} na sukces",
+      "unknown": "Koszt nieznany",
+      "noSuccess": "Brak zweryfikowanych sukcesów",
+      "line": "Uruchomienia: {{runs}} · zweryfikowane: {{successes}} · nieudane: {{failed}} · ponowienia: {{retries}}"
+    },
     "signedOut": "Wylogowane",
     "whose": "Należy do: {{name}}",
     "serves": {
@@ -16915,14 +16967,6 @@
       "oldSub": "Zużycie sprzed zarejestrowania konta",
       "ofMonth": "{{percent}} miesiąca",
       "shareLabel": "{{source}}: {{percent}} miesiąca"
-    },
-    "costPerSuccess": {
-      "title": "Koszt na zweryfikowany sukces",
-      "intro": "Ostatnie 30 dni. Sukces to zadanie, którego kryteria akceptacji zaznaczyła osoba i którego nikt od tego czasu nie otworzył ponownie. Każde uruchomienie wlicza się do kosztu.",
-      "perSuccess": "{{cost}} na sukces",
-      "unknown": "Koszt nieznany",
-      "noSuccess": "Brak zweryfikowanych sukcesów",
-      "line": "Uruchomienia: {{runs}} · zweryfikowane: {{successes}} · nieudane: {{failed}} · ponowienia: {{retries}}"
     }
   },
   "budget": {

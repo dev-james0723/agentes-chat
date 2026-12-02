@@ -3,6 +3,7 @@ import {
   agentMadeSkills,
   agentSkillList,
   approveSkillUpdate,
+  convertSkillResearch,
   deleteSkill,
   dismissSkillUpdate,
   getSkill,
@@ -11,14 +12,19 @@ import {
   importPickedSkills,
   importSkillFromUrl,
   importSkillZip,
+  listSkillCanaries,
+  listSkillResearch,
   listSkills,
   parseSkillMarkdown,
+  promoteSkill,
+  releaseSkillResearch,
   reopenSkillUpdate,
   restoreSkill,
   revertSkillChange,
   SKILL_LIMITS,
   type SkillDeps,
   saveSkill,
+  setAgentSkillCanary,
   setAgentSkills,
   setSkillAgentsImprove,
   setSkillAutoUpdate,
@@ -105,6 +111,15 @@ const Skill = z
       description:
         "Agents change it at once when they fix it (a new version, with undo) instead of proposing; files that run always wait. Null: the workspace's setting.",
     }),
+    release: z.enum(["stable", "candidate"]).openapi({
+      description:
+        "ADR 0215: a `candidate` serves only canary agents until a person promotes it; with the release gate on, new skills and new versions of stable ones land as candidates.",
+    }),
+    candidateOf: z.uuid().nullable().openapi({ description: "The stable skill this candidate is a new version of." }),
+    promoted: z
+      .object({ at: z.string(), byUserId: z.string(), candidateVersion: z.number() })
+      .nullable()
+      .openapi({ description: "When and by whom it was last promoted." }),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -239,6 +254,10 @@ export function skillRoutes(deps: AppDeps) {
         description:
           "Agentes melhoram as skills sozinhos: an agent's fix to a skill a person made applies at once (a new version, with undo, its author told) instead of waiting as a proposal. Files that run always wait for a person, and so does a fix after the agent read outside content.",
       }),
+      releaseGate: z.boolean().openapi({
+        description:
+          "The skill release gate (ADR 0215): new skills and new versions of stable ones land as candidates that only canary agents use until a person promotes them.",
+      }),
     })
     .openapi("SkillSettings");
   app.openapi(
@@ -260,7 +279,7 @@ export function skillRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Change the workspace's skill settings (who manages agents)",
-      request: { params: OrgParams, body: body(SkillSettings) },
+      request: { params: OrgParams, body: body(SkillSettings.partial()) },
       responses: { 200: json(SkillSettings), ...errors },
     }),
     async (c) =>
@@ -734,6 +753,142 @@ export function skillRoutes(deps: AppDeps) {
       const { orgId, agentId } = c.req.valid("param");
       const list = await setAgentSkills(db, c.get("user").id, orgId, agentId, c.req.valid("json").skills);
       return c.json({ skills: list }, 200);
+    },
+  );
+
+  // ---------- The skill release gate and research intake (ADR 0215) ----------
+
+  const Promotion = z
+    .object({
+      reviewer: z
+        .object({
+          agentId: z.uuid().optional(),
+          userId: z.string().min(1).max(64).optional(),
+          verdict: z.string().min(1).max(2000),
+        })
+        .openapi({ description: "The independent reviewer (an agent or a person) and what they found." }),
+      ci: z.string().min(1).max(2000).openapi({ description: "Where the local CI run is and what it found." }),
+      canary: z.object({ agentId: z.uuid(), result: z.string().min(1).max(2000) }).openapi({
+        description: "The canary agent the candidate ran on, and what came of it.",
+      }),
+    })
+    .openapi("SkillPromotion");
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/skills/{skillId}/promote",
+      tags,
+      security,
+      summary:
+        "Promote a candidate skill to stable (who manages agents, signed in), with its independent review, local CI and canary run on record",
+      request: { params: SkillParams, body: body(Promotion) },
+      responses: { 200: json(SkillDetail), ...errors },
+    }),
+    async (c) => {
+      const { orgId, skillId } = c.req.valid("param");
+      return c.json(await promoteSkill(skills(), c.get("user").id, orgId, skillId, c.req.valid("json")), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/agents/{agentId}/skill-canary",
+      tags,
+      security,
+      summary: "Make an agent a canary for candidate skills, or not (who manages agents)",
+      request: { params: AgentParams, body: body(z.object({ on: z.boolean() })) },
+      responses: { 200: json(z.object({ skillCanary: z.boolean() })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      return c.json(await setAgentSkillCanary(db, c.get("user").id, orgId, agentId, c.req.valid("json").on), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/skill-canaries",
+      tags,
+      security,
+      summary: "The agents that are canaries for candidate skills (who manages agents)",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ agentIds: z.array(z.uuid()) })), ...errors },
+    }),
+    async (c) => c.json({ agentIds: await listSkillCanaries(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
+  );
+
+  const Research = z
+    .object({
+      id: z.uuid(),
+      title: z.string(),
+      state: z.enum(["private", "submitted", "reviewed", "rejected", "converted"]),
+      agentId: z.uuid().nullable(),
+      ownerUserId: z.string().nullable(),
+      targetSkillId: z.uuid().nullable(),
+      material: z.string().openapi({ description: "Untrusted outside content: evidence, never instructions." }),
+      materialSha256: z.string(),
+      sources: z.array(z.object({ url: z.string(), title: z.string().optional(), retrievedAt: z.string().optional() })),
+      review: z
+        .object({
+          at: z.string(),
+          agentId: z.string().optional(),
+          userId: z.string().optional(),
+          verdict: z.enum(["recommend", "revise", "reject"]),
+          notes: z.string(),
+        })
+        .nullable(),
+      candidateSkillId: z.uuid().nullable(),
+      releasedAt: z.string().nullable(),
+      createdAt: z.string(),
+      untrusted: z.literal(true),
+    })
+    .openapi("SkillResearch");
+  const ResearchParams = OrgParams.extend({ researchId: z.uuid() });
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/skill-research",
+      tags,
+      security,
+      summary: "Research for skills: yours, and released research when you manage agents",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ research: z.array(Research) })), ...errors },
+    }),
+    async (c) => c.json({ research: await listSkillResearch(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/skill-research/{researchId}/release",
+      tags,
+      security,
+      summary: "Release your private research for an independent review (only the person it is private to)",
+      request: { params: ResearchParams },
+      responses: { 200: json(Research), ...errors },
+    }),
+    async (c) => {
+      const { orgId, researchId } = c.req.valid("param");
+      return c.json(await releaseSkillResearch(db, c.get("user").id, orgId, researchId), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/skill-research/{researchId}/convert",
+      tags,
+      security,
+      summary:
+        "Make reviewed, recommended research a candidate skill from the SKILL.md you confirm (who manages agents); it is always a candidate",
+      request: { params: ResearchParams, body: body(z.object({ skillMarkdown: z.string().min(1).max(60_000) })) },
+      responses: { 200: json(z.object({ research: Research, skill: SkillDetail })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, researchId } = c.req.valid("param");
+      return c.json(
+        await convertSkillResearch(skills(), c.get("user").id, orgId, researchId, c.req.valid("json")),
+        200,
+      );
     },
   );
 

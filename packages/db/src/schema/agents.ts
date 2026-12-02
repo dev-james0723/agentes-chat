@@ -169,6 +169,8 @@ export const agents = pgTable(
      * asked, never that person. A plan only answering its owner (ADR 0059 §5) still keeps them out.
      */
     consultable: boolean().notNull().default(true),
+    /** A canary for candidate skills (ADR 0215): the only agents a skill not yet promoted serves. */
+    skillCanary: boolean().notNull().default(false),
     /**
      * Autonomy brakes (ADR 0131): what it may start that nobody asked for directly (costly work, how much at once,
      * PRs an hour) and which agents it may call. Validated in code (`autonomySettings`); `{}` = the defaults.
@@ -401,6 +403,11 @@ export const organizationSettings = pgTable("organization_settings", {
    * `skills.agents_improve` wins.
    */
   agentsImproveSkills: boolean().notNull().default(true),
+  /**
+   * The skill release gate (ADR 0215): a new skill, and a new version of a stable one, land as candidates that only
+   * canary agents use until a person promotes them. Off: skills go live as they are saved, as before.
+   */
+  skillReleaseGate: boolean().notNull().default(false),
   /**
    * Who the workspace is for (ADR 0159): `team` or `personal`. It changes defaults, words and what is in sight, never
    * what exists or who may do what.

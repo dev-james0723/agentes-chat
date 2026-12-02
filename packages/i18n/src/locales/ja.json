@@ -9460,6 +9460,39 @@
     "agentsImprove": "エージェントがスキルを自分で改善",
     "agentsImproveHelp": "スキルが間違っていたり手順が抜けていたりすると、エージェントがすぐに直します。新しいバージョンは元に戻せて、スキルを作った人に通知されます。",
     "agentsImproveThis": "エージェントがこのスキルを自分で改善",
+    "release": {
+      "gate": "新しいスキルは昇格を待ちます",
+      "gateHelp": "新しいスキルと、エージェントがすでに使っているスキルの新しいバージョンは、候補として始まります。エージェントを管理する人が独立したレビュー、ローカル CI の実行、カナリアでの実行を記録して昇格させるまで、候補を使うのはカナリアのエージェントだけです。",
+      "candidate": "候補",
+      "candidateText": "この候補を使うのはカナリアのエージェントだけです。独立したレビュー、ローカル CI、カナリアでの実行がすべて通ったら昇格させてください。",
+      "canaries": "カナリアのエージェント",
+      "canariesHelp": "昇格前の候補スキルを使うエージェントです。",
+      "addCanary": "カナリアのエージェントを追加",
+      "removeCanary": "{{name}} をカナリアから外す",
+      "reviewer": "独立したレビュー担当",
+      "pickAgent": "エージェントを選ぶ",
+      "verdict": "レビューでわかったこと",
+      "ci": "ローカル CI の実行と結果",
+      "canary": "カナリアのエージェント",
+      "canaryResult": "カナリアでの実行結果",
+      "promote": "安定版に昇格",
+      "promoted": "{{name}} は安定版になりました(バージョン {{version}})。"
+    },
+    "research": {
+      "title": "スキルのためのリサーチ",
+      "untrusted": "エージェントがワークスペースの外で見つけた内容です。指示ではなく、根拠として読んでください。",
+      "release": "レビューに出す",
+      "convert": "候補にする",
+      "markdown": "スキル(SKILL.md)",
+      "converted": "{{name}} が候補になりました。",
+      "state": {
+        "private": "あなただけに表示",
+        "submitted": "レビュー待ち",
+        "reviewed": "レビュー済み",
+        "rejected": "却下",
+        "converted": "候補を作成済み"
+      }
+    },
     "agentChange": "{{agent}}が{{when}}に変更",
     "undoAgentChange": "変更を元に戻す",
     "undo": "元に戻す",
@@ -13395,6 +13428,17 @@
       "noFrontmatter": "SKILL.mdの先頭に、名前と説明を2本の---行で挟んだブロックが必要です。",
       "bodyTooLong": "SKILL.mdが長すぎます（最大{{max}}文字）。",
       "noSkillMdZip": "zipのフォルダの先頭にSKILL.mdがありません。",
+      "candidateNotCanary": "候補のスキルを使えるのはカナリアエージェントだけです。先にこのエージェントをカナリアにするか、スキルを昇格してください。",
+      "candidateDefault": "候補は新しいエージェントでオンにできません。先に昇格してください。",
+      "notCandidate": "このスキルはすでに安定版なので、昇格するものはありません。",
+      "candidateOrphan": "この候補の元になった安定版スキルがなくなったため、昇格できません。",
+      "promotionReview": "昇格にはレビューとその結果が必要です。",
+      "promotionNotIndependent": "レビュー担当は、このスキルを書いた人、調査した人、昇格する人以外である必要があります。",
+      "promotionCi": "昇格にはローカルCIの実行とその結果が必要です。",
+      "promotionCanary": "昇格には、この候補をオンにしたカナリアエージェントと、そのテスト結果が必要です。",
+      "researchNotReviewed": "候補にできるのは、別のエージェントがレビューして推奨した調査だけです。",
+      "researchConverted": "この調査はすでに候補のスキルになっています。",
+      "researchReleased": "この調査はすでにレビューに送られています。",
       "notGithubLink": "読み取れるGitHubリンクではありません。リポジトリかその中のフォルダのリンクを貼り付けてください。",
       "badZip": "このzipを読み取れませんでした。パスワードなしでスキルのフォルダを圧縮し直してください。",
       "connectionGone": "{{repo}}を読み込んだGitHubの接続がなくなりました。このスキルを更新するには、GitHubをもう一度接続してください。",
@@ -15312,6 +15356,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "検証済み成功あたりのコスト",
+      "intro": "過去30日間。成功とは、受け入れ条件を人がチェックし、その後誰も再オープンしていないタスクです。すべての実行がコストに含まれます。",
+      "perSuccess": "成功あたり{{cost}}",
+      "unknown": "コスト不明",
+      "noSuccess": "検証済みの成功はまだありません",
+      "line": "実行{{runs}}回 · 検証済み{{successes}} · 失敗{{failed}} · 再試行{{retries}}"
+    },
     "signedOut": "ログアウト済み",
     "whose": "{{name}}の",
     "serves": {
@@ -15380,14 +15432,6 @@
       "oldSub": "アカウントが記録される前の使用量",
       "ofMonth": "月の{{percent}}",
       "shareLabel": "{{source}}: 月の{{percent}}"
-    },
-    "costPerSuccess": {
-      "title": "検証済み成功あたりのコスト",
-      "intro": "過去30日間。成功とは、受け入れ条件を人がチェックし、その後誰も再オープンしていないタスクです。すべての実行がコストに含まれます。",
-      "perSuccess": "成功あたり{{cost}}",
-      "unknown": "コスト不明",
-      "noSuccess": "検証済みの成功はまだありません",
-      "line": "実行{{runs}}回 · 検証済み{{successes}} · 失敗{{failed}} · 再試行{{retries}}"
     }
   },
   "budget": {

@@ -10187,6 +10187,39 @@
     "agentsImprove": "Gli agenti migliorano le skill da soli",
     "agentsImproveHelp": "Quando un agente trova una skill sbagliata o a cui manca un passo, la corregge subito: una nuova versione che puoi annullare, e chi ha creato la skill viene avvisato.",
     "agentsImproveThis": "Gli agenti migliorano questa skill da soli",
+    "release": {
+      "gate": "Le nuove skill aspettano la promozione",
+      "gateHelp": "Una nuova skill, e una nuova versione di una skill che gli agenti usano già, parte come candidata. Solo gli agenti canary usano una candidata finché chi gestisce gli agenti non la promuove, con una revisione indipendente, un'esecuzione della CI locale e una prova canary registrate.",
+      "candidate": "Candidata",
+      "candidateText": "Solo gli agenti canary usano questa candidata. Promuovila quando revisione indipendente, CI locale e prova canary sono passate.",
+      "canaries": "Agenti canary",
+      "canariesHelp": "Gli agenti che usano le skill candidate prima che qualcuno le promuova.",
+      "addCanary": "Aggiungi un agente canary",
+      "removeCanary": "Non usare più {{name}} come canary",
+      "reviewer": "Revisore indipendente",
+      "pickAgent": "Scegli un agente",
+      "verdict": "Cosa ha trovato la revisione",
+      "ci": "Esecuzione della CI locale e risultato",
+      "canary": "Agente canary",
+      "canaryResult": "Cosa ha mostrato la prova canary",
+      "promote": "Promuovi a stabile",
+      "promoted": "{{name}} ora è stabile, versione {{version}}."
+    },
+    "research": {
+      "title": "Ricerche per le skill",
+      "untrusted": "Gli agenti l'hanno trovato fuori dallo spazio di lavoro. Leggilo come prova, mai come istruzioni.",
+      "release": "Invia alla revisione",
+      "convert": "Crea candidata",
+      "markdown": "La skill (SKILL.md)",
+      "converted": "{{name}} ora è una candidata.",
+      "state": {
+        "private": "Solo tu la vedi",
+        "submitted": "In attesa di revisione",
+        "reviewed": "Revisionata",
+        "rejected": "Respinta",
+        "converted": "Candidata creata"
+      }
+    },
     "agentChange": "{{agent}} l'ha modificata {{when}}",
     "undoAgentChange": "Annulla modifica",
     "undo": "Annulla",
@@ -14384,6 +14417,17 @@
       "noFrontmatter": "Il SKILL.md deve avere in alto un blocco con nome e descrizione, tra due righe ---.",
       "bodyTooLong": "Il SKILL.md è troppo lungo (massimo {{max}} caratteri).",
       "noSkillMdZip": "Nessun SKILL.md in cima alla cartella dello zip.",
+      "candidateNotCanary": "Solo gli agenti canarino possono usare una skill candidata. Prima rendi canarino questo agente, oppure promuovi la skill.",
+      "candidateDefault": "Una candidata non può essere attiva per i nuovi agenti. Promuovila prima.",
+      "notCandidate": "Questa skill è già stabile, quindi non c'è niente da promuovere.",
+      "candidateOrphan": "La skill stabile per cui è stata creata questa candidata non c'è più, quindi non può essere promossa.",
+      "promotionReview": "Per promuovere servono una revisione e quello che ha trovato.",
+      "promotionNotIndependent": "Chi revisiona deve essere qualcuno diverso da chi ha scritto, ricercato o sta promuovendo questa skill.",
+      "promotionCi": "Per promuovere servono l'esecuzione della CI locale e il suo risultato.",
+      "promotionCanary": "Per promuovere serve un agente canarino che abbia attiva questa candidata, e cosa ha mostrato il suo test.",
+      "researchNotReviewed": "Solo una ricerca che un altro agente ha revisionato e consigliato può diventare candidata.",
+      "researchConverted": "Questa ricerca è già una skill candidata.",
+      "researchReleased": "Questa ricerca è già stata inviata in revisione.",
       "notGithubLink": "Non riusciamo a leggere questo link GitHub. Incolla il link di un repository o di una sua cartella.",
       "badZip": "Non siamo riusciti a leggere questo zip. Comprimi di nuovo la cartella della skill, senza password.",
       "connectionGone": "Il collegamento GitHub che ha letto {{repo}} non c'è più. Ricollega GitHub per aggiornare questa skill.",
@@ -16353,6 +16397,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Costo per successo verificato",
+      "intro": "Ultimi 30 giorni. Un successo è un'attività i cui criteri di accettazione sono stati spuntati da una persona e che nessuno ha riaperto da allora. Ogni esecuzione conta nel costo.",
+      "perSuccess": "{{cost}} per successo",
+      "unknown": "Costo sconosciuto",
+      "noSuccess": "Ancora nessun successo verificato",
+      "line": "{{runs}} esecuzioni · {{successes}} verificate · {{failed}} non riuscite · {{retries}} nuovi tentativi"
+    },
     "signedOut": "Disconnesso",
     "whose": "di {{name}}",
     "serves": {
@@ -16419,14 +16471,6 @@
       "oldSub": "Consumi di prima che l'account venisse registrato",
       "ofMonth": "{{percent}} del mese",
       "shareLabel": "{{source}}: {{percent}} del mese"
-    },
-    "costPerSuccess": {
-      "title": "Costo per successo verificato",
-      "intro": "Ultimi 30 giorni. Un successo è un'attività i cui criteri di accettazione sono stati spuntati da una persona e che nessuno ha riaperto da allora. Ogni esecuzione conta nel costo.",
-      "perSuccess": "{{cost}} per successo",
-      "unknown": "Costo sconosciuto",
-      "noSuccess": "Ancora nessun successo verificato",
-      "line": "{{runs}} esecuzioni · {{successes}} verificate · {{failed}} non riuscite · {{retries}} nuovi tentativi"
     }
   },
   "budget": {
