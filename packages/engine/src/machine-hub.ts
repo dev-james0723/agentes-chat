@@ -5,9 +5,11 @@ import {
   type BrowserHandoffInfo,
   brainTopic,
   CLAUDE_SHARED_PROTOCOL,
+  COMPUTE_HUB_REQUEST_TIMEOUT_MS,
   type ErrorReporter,
   HEARTBEAT_MS,
   HELLO_TIMEOUT_MS,
+  HOST_MCP_TIMEOUT_MS,
   IPHONE_WIFI_PROTOCOL,
   KEEP_RUNNING_PROTOCOL,
   MAX_FRAME_BYTES,
@@ -324,9 +326,20 @@ export const BRAIN_IDLE_TIMEOUT_MS = 15 * 60_000;
 
 /**
  * Default time a request may take: a command's own timeout plus slack; an upload 5.5 minutes; a pull 10.5 (the
- * runner's own limit is 10, and says why); the rest 2 minutes.
+ * runner's own limit is 10, and says why). An approved compute submission has a bounded initialization and call
+ * allowance; ordinary host MCP and the rest keep their 2 minute limit. Derive it from the serialized request so
+ * the replica holding the socket applies the same bound as the caller.
  */
 export function requestTimeoutMs(request: MachineRequest) {
+  if (request.op === "host_mcp") {
+    const host = request.request;
+    return host.action === "call" &&
+      host.profileId === "compute-hub" &&
+      host.tool === "compute_submit" &&
+      host.approved === true
+      ? COMPUTE_HUB_REQUEST_TIMEOUT_MS
+      : HOST_MCP_TIMEOUT_MS;
+  }
   if (request.op === "exec") return (request.timeoutSeconds + 30) * 1000;
   if (request.op === "push") return 330_000;
   if (request.op === "pull") return 630_000;
@@ -341,6 +354,12 @@ export function requestTimeoutMs(request: MachineRequest) {
   if (request.op === "phone.install") return 300_000;
   if (request.op.startsWith("phone.")) return 60_000;
   return 120_000;
+}
+
+/** Callers may shorten a host MCP deadline, but cannot expand the request's trusted allowance. */
+function callTimeoutMs(request: MachineRequest, override?: number) {
+  const limit = requestTimeoutMs(request);
+  return request.op === "host_mcp" ? Math.min(override ?? limit, limit) : (override ?? limit);
 }
 
 type RpcReply = { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } };
@@ -1263,7 +1282,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       // and this would never be sent or answered. Never sent, so offline: `callWhenBack` may send it again.
       if (conn.closed) return reject(new MachineOfflineError(conn.name, conn.kind));
       const id = crypto.randomUUID();
-      const timeoutMs = options.timeoutMs ?? requestTimeoutMs(request);
+      const timeoutMs = callTimeoutMs(request, options.timeoutMs);
       const turn =
         request.op === "brain.turn" || request.op === "paperclip.brain.turn"
           ? (request as Extract<MachineRequest, { op: "brain.turn" | "paperclip.brain.turn" }>)
@@ -1354,6 +1373,8 @@ export function createMachineHub(deps: MachineHubDeps) {
     request: Extract<MachineRequest, { op: Op }>,
     options: MachineCallOptions = {},
   ): Promise<MachineReplies[Op]> {
+    const { signal } = options;
+    if (signal?.aborted) throw new MachineRequestError("canceled", "canceled");
     void pruneRows();
     const [rpc] = await db
       .insert(machineRpc)
@@ -1362,15 +1383,44 @@ export function createMachineHub(deps: MachineHubDeps) {
     if (!rpc) throw new Error("machine_rpc insert returned nothing");
     let wake: (() => void) | null = null;
     const off = pubsub.subscribe(machineRpcReplyTopic(rpc.id), () => wake?.());
-    const onAbort = () => {
-      void pubsub
-        .publish(machineRpcTopic(machine.connectedReplica), { type: "machine.rpc.cancel", rpcId: rpc.id })
-        .catch(() => undefined);
+    let cancellation: Promise<void> | undefined;
+    const cancelRemote = () => {
+      cancellation ??= (async () => {
+        try {
+          // A cancel may reach the owner before the request's pub/sub event. Persist it for queued work first;
+          // the owner's claim then fails instead of starting an already-canceled request.
+          await db
+            .update(machineRpc)
+            .set({
+              status: "failed",
+              reply: { ok: false, error: { code: "canceled", message: "canceled" } },
+              repliedAt: new Date(),
+            })
+            .where(and(eq(machineRpc.id, rpc.id), eq(machineRpc.status, "pending")));
+        } finally {
+          await pubsub
+            .publish(machineRpcTopic(machine.connectedReplica), { type: "machine.rpc.cancel", rpcId: rpc.id })
+            .catch(() => undefined);
+        }
+      })();
+      wake?.();
+      return cancellation;
     };
-    options.signal?.addEventListener("abort", onAbort, { once: true });
-    const deadline = Date.now() + (options.timeoutMs ?? requestTimeoutMs(request)) + 10_000;
+    const onAbort = () => {
+      void cancelRemote().catch((error) =>
+        deps.log?.warn("machine rpc cancel failed", { rpcId: rpc.id, error: String(error) }),
+      );
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const deadline = Date.now() + callTimeoutMs(request, options.timeoutMs) + 10_000;
     let checkedAt = Date.now();
     try {
+      // The signal may have fired while the row was being written. No request has been published yet: fail the
+      // queued row without starting it, so an already-canceled compute submission cannot allocate anything.
+      if (signal?.aborted) {
+        await cancelRemote();
+        throw new MachineRequestError("canceled", "canceled");
+      }
       await pubsub.publish(machineRpcTopic(machine.connectedReplica), { type: "machine.rpc", rpcId: rpc.id });
       for (;;) {
         const [row] = await db
@@ -1389,6 +1439,12 @@ export function createMachineHub(deps: MachineHubDeps) {
             });
           }
           throw new MachineRequestError(error.code as MachineErrorCode, error.message);
+        }
+        // Match local non-command cancellation: stop waiting promptly, without claiming remote effects were
+        // undone. Commands still return their runner's exit status when they were already executing.
+        if (signal?.aborted && request.op !== "exec") {
+          await cancelRemote();
+          throw new MachineRequestError("canceled", "canceled");
         }
         // The replica asked no longer holds the socket (the runner came back elsewhere, or that replica
         // died): its answer will never come, so the request ends now as offline.
@@ -1420,6 +1476,7 @@ export function createMachineHub(deps: MachineHubDeps) {
             .update(machineRpc)
             .set({ status: "failed", repliedAt: new Date() })
             .where(and(eq(machineRpc.id, rpc.id), eq(machineRpc.status, "pending")));
+          onAbort();
           throw new MachineRequestError("timeout", `the computer ${machine.name} did not answer in time`);
         }
         await new Promise<void>((resolve) => {
@@ -1434,53 +1491,58 @@ export function createMachineHub(deps: MachineHubDeps) {
       }
     } finally {
       off();
-      options.signal?.removeEventListener("abort", onAbort);
+      signal?.removeEventListener("abort", onAbort);
     }
   }
 
   /** Runs a request another replica wrote for a machine whose socket is here. */
   async function serveRpc(rpcId: string) {
-    const [row] = await db
-      .update(machineRpc)
-      .set({ status: "running" })
-      .where(and(eq(machineRpc.id, rpcId), eq(machineRpc.status, "pending")))
-      .returning();
-    if (!row) return;
-    const conn = local.get(row.machineId);
-    let reply: RpcReply;
-    if (!conn) reply = { ok: false, error: { code: "offline", message: "offline" } };
-    else {
-      const controller = new AbortController();
-      running.set(rpcId, controller);
-      try {
-        const request = row.request as unknown as MachineRequest;
-        const data = await callLocal(conn, request, { signal: controller.signal });
-        reply = { ok: true, data };
-      } catch (error) {
-        const code =
-          error instanceof MachineDroppedError
-            ? error.serverStop
-              ? "server_stop"
-              : "dropped"
-            : error instanceof MachineOfflineError
-              ? "offline"
-              : error instanceof MachineRequestError
-                ? error.code
-                : "internal";
-        reply = { ok: false, error: { code, message: error instanceof Error ? error.message : String(error) } };
-      } finally {
-        running.delete(rpcId);
+    // Install before the asynchronous claim: a cancel received while it is in flight must abort the request
+    // before callLocal sends it. Duplicate pub/sub delivery must not replace this controller.
+    if (running.has(rpcId)) return;
+    const controller = new AbortController();
+    running.set(rpcId, controller);
+    try {
+      const [row] = await db
+        .update(machineRpc)
+        .set({ status: "running" })
+        .where(and(eq(machineRpc.id, rpcId), eq(machineRpc.status, "pending")))
+        .returning();
+      if (!row) return;
+      const conn = local.get(row.machineId);
+      let reply: RpcReply;
+      if (!conn) reply = { ok: false, error: { code: "offline", message: "offline" } };
+      else {
+        try {
+          const request = row.request as unknown as MachineRequest;
+          const data = await callLocal(conn, request, { signal: controller.signal });
+          reply = { ok: true, data };
+        } catch (error) {
+          const code =
+            error instanceof MachineDroppedError
+              ? error.serverStop
+                ? "server_stop"
+                : "dropped"
+              : error instanceof MachineOfflineError
+                ? "offline"
+                : error instanceof MachineRequestError
+                  ? error.code
+                  : "internal";
+          reply = { ok: false, error: { code, message: error instanceof Error ? error.message : String(error) } };
+        }
       }
+      await db
+        .update(machineRpc)
+        .set({
+          status: reply.ok ? "done" : "failed",
+          reply: reply as unknown as Record<string, unknown>,
+          repliedAt: new Date(),
+        })
+        .where(eq(machineRpc.id, rpcId));
+      await pubsub.publish(machineRpcReplyTopic(rpcId), { type: "machine.rpc.reply", rpcId }).catch(() => undefined);
+    } finally {
+      running.delete(rpcId);
     }
-    await db
-      .update(machineRpc)
-      .set({
-        status: reply.ok ? "done" : "failed",
-        reply: reply as unknown as Record<string, unknown>,
-        repliedAt: new Date(),
-      })
-      .where(eq(machineRpc.id, rpcId));
-    await pubsub.publish(machineRpcReplyTopic(rpcId), { type: "machine.rpc.reply", rpcId }).catch(() => undefined);
   }
 
   async function closeConn(conn: MachineConnection) {

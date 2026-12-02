@@ -1,9 +1,14 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { COMPUTE_HUB_PROTOCOL } from "@agenteschat/adapters";
+import {
+  COMPUTE_HUB_PROTOCOL,
+  COMPUTE_HUB_REQUEST_TIMEOUT_MS,
+  COMPUTE_HUB_TIMEOUT_MS,
+  HOST_MCP_TIMEOUT_MS,
+} from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   bindHostMcp,
@@ -19,6 +24,7 @@ import {
   postPersonMessage,
   type RoutineBrief,
 } from "@agenteschat/engine";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { setup } from "../../../packages/engine/test/fixtures";
 import { handleRequest } from "../runner/handlers";
 import { HostMcpManager, profileRevision } from "../runner/host-mcp";
@@ -321,6 +327,100 @@ test("compute submit binds exact native identity and snapshot cannot start jobs"
   }
 }, 30000);
 
+test("long compute calls require a newly pinned owner profile and leave other MCP deadlines bounded", async () => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "ac-compute-timeout-")));
+  await chmod(root, 0o700);
+  const command = await realpath(process.execPath);
+  const script = await realpath(path.resolve("apps/server/test/fixtures/compute-hub-server.mjs"));
+  const profile = {
+    id: "compute-hub",
+    label: "Compute Hub",
+    enabled: true,
+    kind: "general",
+    command,
+    args: [script],
+    cwd: root,
+    commandSha256: sha(await readFile(command)),
+    artifacts: [{ path: script, sha256: sha(await readFile(script)) }],
+    envNames: [],
+    agents: { agent: { compute_status: "read", compute_submit: "approval", generic_echo: "read" } },
+    timeoutMs: 20000,
+  };
+  const registry = path.join(root, "registry.json");
+  const managers: HostMcpManager[] = [];
+  const openManager = async (p: typeof profile) => {
+    const raw = JSON.stringify({ version: 1, profiles: [p] });
+    await writeFile(registry, raw, { mode: 0o600 });
+    const manager = new HostMcpManager({
+      home: root,
+      machineId: "machine",
+      orgId: "org",
+      config: { enabled: true, registry, sha256: sha(raw) },
+    });
+    managers.push(manager);
+    return manager;
+  };
+  const bound = {
+    orgId: "org",
+    machineId: "machine",
+    agentId: "agent",
+    profileId: profile.id,
+    revision: profileRevision(profile),
+  };
+  const request = {
+    ...bound,
+    action: "call",
+    runId: "run",
+    callId: "short-compute",
+    tool: "compute_submit",
+    args: { gpu: "CPU", recipe: `recipe-${"a".repeat(64)}` },
+    approved: true,
+  };
+  const connect = spyOn(Client.prototype, "connect");
+  const list = spyOn(Client.prototype, "listTools");
+  const call = spyOn(Client.prototype, "callTool");
+  try {
+    const initial = await openManager(profile);
+    await initial.request(request);
+    expect(call.mock.calls.at(-1)?.[2]?.timeout).toBe(profile.timeoutMs);
+
+    const reviewed = { ...profile, timeoutMs: COMPUTE_HUB_TIMEOUT_MS };
+    const upgraded = await openManager(reviewed);
+    expect(profileRevision(reviewed)).not.toBe(bound.revision);
+    await expect(initial.request({ ...bound, action: "catalog" })).rejects.toThrow("registry");
+    await initial.close();
+    await expect(upgraded.request({ ...bound, action: "catalog" })).rejects.toThrow("revision");
+    const reviewedBound = { ...bound, revision: profileRevision(reviewed) };
+    await upgraded.request({ ...reviewedBound, action: "catalog" });
+    expect(connect.mock.calls.at(-1)?.[1]?.timeout).toBe(HOST_MCP_TIMEOUT_MS);
+    expect(list.mock.calls.at(-1)?.[1]?.timeout).toBe(HOST_MCP_TIMEOUT_MS);
+    await upgraded.request({ ...request, ...reviewedBound, callId: "long-compute" });
+    expect(call.mock.calls.at(-1)?.[2]?.timeout).toBe(COMPUTE_HUB_TIMEOUT_MS);
+    await upgraded.request({ ...reviewedBound, action: "compute_snapshot", actorId: "owner" });
+    expect(call.mock.calls.at(-1)?.[2]?.timeout).toBe(HOST_MCP_TIMEOUT_MS);
+    for (const tool of ["compute_status", "generic_echo"]) {
+      await upgraded.request({ ...request, ...reviewedBound, callId: tool, tool, args: {}, approved: false });
+      expect(call.mock.calls.at(-1)?.[2]?.timeout).toBe(HOST_MCP_TIMEOUT_MS);
+    }
+
+    for (const invalid of [
+      { ...reviewed, id: "ordinary" },
+      { ...reviewed, timeoutMs: COMPUTE_HUB_TIMEOUT_MS + 1 },
+    ]) {
+      const manager = await openManager(invalid);
+      await expect(
+        manager.request({ action: "profiles", orgId: "org", machineId: "machine", actorId: "owner" }),
+      ).rejects.toThrow("profile");
+    }
+  } finally {
+    connect.mockRestore();
+    list.mockRestore();
+    call.mockRestore();
+    await Promise.all(managers.map((manager) => manager.close()));
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30000);
+
 test("compute dashboard rejects untrusted output and never invents numbers or payment authority", () => {
   expect(parseComputeHubStatus('{"state":"balance_verified","balance_mcu":-1}')).toBeNull();
   expect(
@@ -368,6 +468,7 @@ test("compute dashboard accepts exact CPU runtime jobs and rejects unknown runti
 
 test("fixed compute approval is scoped to recipe, runtime, grant and routine; never is not consent", async () => {
   const f = await setup();
+  const submittedTimeouts: (number | undefined)[] = [];
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "ac-compute-approved-")));
   await chmod(root, 0o700);
   const command = await realpath(process.execPath);
@@ -408,12 +509,15 @@ test("fixed compute approval is scoped to recipe, runtime, grant and routine; ne
         protocol: COMPUTE_HUB_PROTOCOL,
         executors: {},
       }),
-      call: async (_id, req, options) =>
-        (await handleRequest(
+      call: async (_id, req, options) => {
+        if (req.op === "host_mcp" && req.request.action === "call" && req.request.tool === "compute_submit")
+          submittedTimeouts.push(options?.timeoutMs);
+        return (await handleRequest(
           { workspaceReal: root, exec: false, token: "synthetic-fixture-token", hostMcp: manager },
           req,
           { signal: options?.signal ?? new AbortController().signal, output: () => {} },
-        )) as never,
+        )) as never;
+      },
     };
     const deps = { db: f.db, hub };
     const bound = await bindHostMcp(deps, f.owner.id, f.org.id, {
@@ -520,6 +624,40 @@ test("fixed compute approval is scoped to recipe, runtime, grant and routine; ne
     const cpuAuto = await invoke(await makeRun(), "CPU", undefined, reviewedId);
     expect(cpuAuto.type).toBe("result");
     if (cpuAuto.type === "result") expect(cpuAuto.output.isError).toBeFalsy();
+    expect(submittedTimeouts.length).toBeGreaterThan(0);
+    expect(submittedTimeouts.every((timeout) => timeout === COMPUTE_HUB_REQUEST_TIMEOUT_MS)).toBe(true);
+    await f.db.insert(schema.agentScopes).values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      connectionId: bound.id,
+      scope: customScope(bound.id, "read"),
+    });
+    const bridgeCtx = { ...(await makeRun()), bridge: { machineId } };
+    const bridgeTools = await source.tools(bridgeCtx);
+    expect(bridgeTools.some((candidate) => candidate.name === tool.name)).toBe(false);
+    const status = bridgeTools.find((candidate) => candidate.name.endsWith("compute_status"));
+    if (!status) throw new Error("bridge must retain compute status");
+    const beforeBridge = submittedTimeouts.length;
+    expect((await status.execute({}, { ...bridgeCtx, toolUseId: "bridge-status" })).isError).toBe(false);
+    await expect(
+      tool.execute(
+        { gpu: "CPU", recipe: reviewedId },
+        { ...bridgeCtx, toolUseId: "cached-bridge-compute", approved: true },
+      ),
+    ).rejects.toThrow("computer-brain MCP bridge");
+    const bridgeCall = await invoke(bridgeCtx, "CPU", undefined, reviewedId);
+    expect(bridgeCall.type).toBe("result");
+    if (bridgeCall.type === "result") expect(bridgeCall.output.isError).toBe(true);
+    const directoryCtx = { ...bridgeCtx, loadedGroups: ["*"] };
+    expect((await gateway.list(directoryCtx)).some((candidate) => candidate.name === "use_tool")).toBe(true);
+    const directoryCall = await gateway.invoke(directoryCtx, {
+      toolUseId: "directory-bridge-compute",
+      name: "use_tool",
+      input: { tool: tool.name, arguments: { gpu: "CPU", recipe: reviewedId } },
+    });
+    expect(directoryCall.type).toBe("result");
+    if (directoryCall.type === "result") expect(directoryCall.output.isError).toBe(true);
+    expect(submittedTimeouts).toHaveLength(beforeBridge);
     const otherCpuRecipe = await invoke(
       await makeRun(),
       "CPU",

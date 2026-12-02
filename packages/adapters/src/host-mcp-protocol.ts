@@ -2,6 +2,11 @@
 export const HOST_MCP_PROTOCOL = 67;
 /** Fixed owner-only compute snapshot; older runners retain ordinary host MCP. */
 export const COMPUTE_HUB_PROTOCOL = 68;
+export const HOST_MCP_TIMEOUT_MS = 120_000;
+/** Opt-in owner profile limit; reviewed transfers/execution share a 600 s deadline, plus preflight and cleanup. */
+export const COMPUTE_HUB_TIMEOUT_MS = 900_000;
+/** A cold pinned server may initialize first; keep the outer RPC alive through its call and reply. */
+export const COMPUTE_HUB_REQUEST_TIMEOUT_MS = HOST_MCP_TIMEOUT_MS + COMPUTE_HUB_TIMEOUT_MS + 5_000;
 export const HOST_MCP_LIMITS = { tools: 1000, argsChars: 1024 * 1024, resultBytes: 6 * 1024 * 1024 };
 export type HostMcpAccess = "read" | "approval" | "off";
 export interface HostMcpIdentity {

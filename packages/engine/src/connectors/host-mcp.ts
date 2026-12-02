@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import {
   COMPUTE_HUB_PROTOCOL,
+  COMPUTE_HUB_REQUEST_TIMEOUT_MS,
   HOST_MCP_PROTOCOL,
+  HOST_MCP_TIMEOUT_MS,
   type HostMcpBinding,
   type HostMcpRequest,
   type HostMcpTool,
@@ -264,6 +266,7 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
             if (!row || row.access === "off" || !row.access || tool.access === "off") continue;
             if (bound.profileId === "compute-hub" && tool.name === "compute_submit" && tool.access !== "approval")
               continue;
+            if (ctx.bridge && bound.profileId === "compute-hub" && tool.name === "compute_submit") continue;
             const access = tool.access === "approval" || row.sensitive || row.access !== "read" ? "approval" : "read";
             const scope = customScope(c.id, access);
             if (!grants.some((g) => g.scope === scope)) continue;
@@ -311,6 +314,10 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
       async execute(args, ctx) {
         if (ctx.orgId !== bound.orgId || ctx.agentId !== bound.agentId || !ctx.toolUseId)
           throw new ForbiddenError("Host MCP call binding mismatch");
+        // Computer-brain adapters have shorter independent deadlines and replay retention.
+        // Refuse before dispatch, including a cached tool or directory-mediated invocation.
+        if (fixedCompute && ctx.bridge)
+          throw new ForbiddenError("Compute dispatch is unavailable through the computer-brain MCP bridge");
         const [current] = await deps.db
           .select({ id: connectorConnections.id })
           .from(connectorConnections)
@@ -375,7 +382,7 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
               approved: ctx.approved === true,
             },
           },
-          { signal: ctx.signal, timeoutMs: 125000 },
+          { signal: ctx.signal, timeoutMs: fixedCompute ? COMPUTE_HUB_REQUEST_TIMEOUT_MS : HOST_MCP_TIMEOUT_MS },
         );
         if (typeof reply.content !== "string" || typeof reply.isError !== "boolean")
           throw new ValidationError("Host MCP result missing");

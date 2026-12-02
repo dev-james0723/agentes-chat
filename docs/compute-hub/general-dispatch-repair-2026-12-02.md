@@ -19,6 +19,19 @@ acceptance remain separate from these observations.
 | Installation | The v1.1 installer updates verified three-file/four-file historical releases and complete manifested packages, retains rollback, and rejects drift or unrelated files. |
 | Recovery | `job` and exact-job `reconcile` can use an expired policy in inspection/cleanup-only mode, without renewing execution authority. |
 
+The native timeout follow-up permits a separately reviewed `compute-hub` profile
+to use a 900-second call timeout for direct native model execution. Its cold-start
+RPC budget is 1,025 seconds and is preserved across replicas; ordinary MCP calls,
+catalogs, status and initialization retain their 120-second ceiling. Existing
+profiles are not upgraded automatically. The exact derivation and required owner
+review are recorded in [the architecture decision](../adr/reviewed-cpu-cloud-compute.md).
+
+Legacy computer-brain MCP bridges have shorter independent deadlines. Compute
+submission through those bridges is refused before allocation, including cached
+tool invocations; their catalog and status reads remain available. The verified
+owner-local CLI execution route is separate. This repair does not claim that
+every Claude Code/Codex bridge can hold a 600-second remote recipe call.
+
 ## Recipe contract
 
 Entry scripts read inputs through `JCC_INPUT_DIR` and write declared flat outputs
@@ -106,6 +119,12 @@ The following live gates remain separate at this checkpoint:
 2. Complete the integrated branch's cloud CI and deployment acceptance.
 3. Validate any real project transfer and build independently. A synthetic public
    canary does not authorize private source transfer or prove a whole project.
+
+The required GitHub Actions checks have not executed successfully for the clean
+integration PR. No typecheck, build or test pass is inferred from failed or
+skipped checks. An independent Colab verification can provide additional
+evidence, but it cannot replace or fabricate the required GitHub check results.
+The PR remains a draft pending the required gates.
 
 The installer retains old releases and supports `--rollback` with an exact
 managed release name. It reports when the observer needs reloading and never
