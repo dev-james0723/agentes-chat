@@ -9505,6 +9505,39 @@
     "agentsImprove": "智能体自行改进技能",
     "agentsImproveHelp": "智能体发现技能有误或缺少步骤时，会立即修正：生成一个可撤销的新版本，并通知技能的创建者。",
     "agentsImproveThis": "智能体自行改进此技能",
+    "release": {
+      "gate": "新技能需等待晋升",
+      "gateHelp": "新技能，以及智能体已在使用的技能的新版本，都先作为候选。在管理智能体的成员凭独立评审、本地 CI 运行和金丝雀运行的记录将其晋升之前，只有金丝雀智能体会使用候选。",
+      "candidate": "候选",
+      "candidateText": "只有金丝雀智能体使用此候选。独立评审、本地 CI 和金丝雀运行都通过后再晋升它。",
+      "canaries": "金丝雀智能体",
+      "canariesHelp": "在晋升之前使用候选技能的智能体。",
+      "addCanary": "添加金丝雀智能体",
+      "removeCanary": "不再把 {{name}} 作为金丝雀",
+      "reviewer": "独立评审者",
+      "pickAgent": "选择一个智能体",
+      "verdict": "评审发现了什么",
+      "ci": "本地 CI 运行及结果",
+      "canary": "金丝雀智能体",
+      "canaryResult": "金丝雀运行显示了什么",
+      "promote": "晋升为稳定版",
+      "promoted": "{{name}} 现在是稳定版，版本 {{version}}。"
+    },
+    "research": {
+      "title": "技能调研",
+      "untrusted": "这些内容是智能体在工作区之外找到的。只把它当作证据，绝不当作指令。",
+      "release": "提交评审",
+      "convert": "生成候选",
+      "markdown": "技能(SKILL.md)",
+      "converted": "{{name}} 现在是候选。",
+      "state": {
+        "private": "仅你可见",
+        "submitted": "等待评审",
+        "reviewed": "已评审",
+        "rejected": "已拒绝",
+        "converted": "已生成候选"
+      }
+    },
     "agentChange": "{{agent}} {{when}}修改了它",
     "undoAgentChange": "撤销修改",
     "undo": "撤销",
@@ -13457,6 +13490,17 @@
       "noFrontmatter": "SKILL.md 顶部需要一个写有名称和描述的区块，放在两行 --- 之间。",
       "bodyTooLong": "SKILL.md 太长（最多 {{max}} 个字符）。",
       "noSkillMdZip": "zip 文件夹顶层没有 SKILL.md。",
+      "candidateNotCanary": "只有金丝雀智能体能使用候选技能。请先把这个智能体设为金丝雀，或提升这个技能。",
+      "candidateDefault": "候选技能不能为新智能体默认开启。请先提升它。",
+      "notCandidate": "这个技能已经是稳定版，没有可以提升的。",
+      "candidateOrphan": "这个候选所对应的稳定技能已不存在，所以无法提升。",
+      "promotionReview": "提升需要一次审查及其结果。",
+      "promotionNotIndependent": "审查者必须不是编写、研究或提升这个技能的人。",
+      "promotionCi": "提升需要本地 CI 的运行及其结果。",
+      "promotionCanary": "提升需要一个已开启这个候选的金丝雀智能体，以及它的测试结果。",
+      "researchNotReviewed": "只有经另一个智能体审查并推荐的研究才能成为候选。",
+      "researchConverted": "这项研究已经是候选技能。",
+      "researchReleased": "这项研究已经送去审查。",
       "notGithubLink": "无法读取这个 GitHub 链接。请粘贴仓库或其中某个文件夹的链接。",
       "badZip": "无法读取这个 zip。请不设密码，重新压缩技能文件夹。",
       "connectionGone": "读取 {{repo}} 的 GitHub 连接已失效。请重新连接 GitHub 以更新这个技能。",
@@ -15374,6 +15418,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "每次已验证成功的成本",
+      "intro": "最近 30 天。成功是指验收条件由人勾选、之后无人重新打开的任务。每次运行都计入成本。",
+      "perSuccess": "每次成功 {{cost}}",
+      "unknown": "成本未知",
+      "noSuccess": "还没有已验证的成功",
+      "line": "{{runs}} 次运行 · {{successes}} 个已验证 · {{failed}} 次失败 · {{retries}} 次重试"
+    },
     "signedOut": "已退出登录",
     "whose": "{{name}} 的",
     "serves": {
@@ -15436,14 +15488,6 @@
       "oldSub": "记录账号之前的用量",
       "ofMonth": "本月的 {{percent}}",
       "shareLabel": "{{source}}：本月的 {{percent}}"
-    },
-    "costPerSuccess": {
-      "title": "每次已验证成功的成本",
-      "intro": "最近 30 天。成功是指验收条件由人勾选、之后无人重新打开的任务。每次运行都计入成本。",
-      "perSuccess": "每次成功 {{cost}}",
-      "unknown": "成本未知",
-      "noSuccess": "还没有已验证的成功",
-      "line": "{{runs}} 次运行 · {{successes}} 个已验证 · {{failed}} 次失败 · {{retries}} 次重试"
     }
   },
   "budget": {

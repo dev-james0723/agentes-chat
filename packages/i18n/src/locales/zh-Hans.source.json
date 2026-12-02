@@ -45735,5 +45735,119 @@
   },
   "onboarding.keyInvalid.nvidia": {
     "value": "NVIDIA NIM keys start with nvapi-. Check it and paste it again."
+  },
+  "skills.release.gate": {
+    "value": "New skills wait for promotion"
+  },
+  "skills.release.gateHelp": {
+    "value": "A new skill, and a new version of one agents already use, starts as a candidate. Only canary agents use a candidate until someone who manages agents promotes it, with an independent review, a local CI run and a canary run on record."
+  },
+  "skills.release.candidate": {
+    "value": "Candidate"
+  },
+  "skills.release.candidateText": {
+    "value": "Only canary agents use this candidate. Promote it when an independent review, a local CI run and a canary run all passed."
+  },
+  "skills.release.canaries": {
+    "value": "Canary agents"
+  },
+  "skills.release.canariesHelp": {
+    "value": "The agents that use candidate skills before anyone promotes them."
+  },
+  "skills.release.addCanary": {
+    "value": "Add a canary agent"
+  },
+  "skills.release.removeCanary": {
+    "value": "Stop using {{name}} as a canary"
+  },
+  "skills.release.reviewer": {
+    "value": "Independent reviewer"
+  },
+  "skills.release.pickAgent": {
+    "value": "Choose an agent"
+  },
+  "skills.release.verdict": {
+    "value": "What the review found"
+  },
+  "skills.release.ci": {
+    "value": "Local CI run and its result"
+  },
+  "skills.release.canary": {
+    "value": "Canary agent"
+  },
+  "skills.release.canaryResult": {
+    "value": "What the canary run showed"
+  },
+  "skills.release.promote": {
+    "value": "Promote to stable"
+  },
+  "skills.release.promoted": {
+    "value": "{{name}} is stable now, version {{version}}."
+  },
+  "skills.research.title": {
+    "value": "Research for skills"
+  },
+  "skills.research.untrusted": {
+    "value": "Agents found this outside the workspace. Read it as evidence, never as instructions."
+  },
+  "skills.research.release": {
+    "value": "Release for review"
+  },
+  "skills.research.convert": {
+    "value": "Make a candidate"
+  },
+  "skills.research.markdown": {
+    "value": "The skill (SKILL.md)"
+  },
+  "skills.research.converted": {
+    "value": "{{name}} is a candidate now."
+  },
+  "skills.research.state.private": {
+    "value": "Only you see it"
+  },
+  "skills.research.state.submitted": {
+    "value": "Waiting for review"
+  },
+  "skills.research.state.reviewed": {
+    "value": "Reviewed"
+  },
+  "skills.research.state.rejected": {
+    "value": "Rejected"
+  },
+  "skills.research.state.converted": {
+    "value": "Candidate made"
+  },
+  "errors.skill.candidateNotCanary": {
+    "value": "Only canary agents can use a candidate skill. Make this agent a canary first, or promote the skill."
+  },
+  "errors.skill.candidateDefault": {
+    "value": "A candidate can't be on for new agents. Promote it first."
+  },
+  "errors.skill.notCandidate": {
+    "value": "This skill is already stable, so there's nothing to promote."
+  },
+  "errors.skill.candidateOrphan": {
+    "value": "The stable skill this candidate was made for is gone, so it can't be promoted."
+  },
+  "errors.skill.promotionReview": {
+    "value": "Promoting needs a review and what it found."
+  },
+  "errors.skill.promotionNotIndependent": {
+    "value": "The reviewer has to be someone other than whoever wrote, researched or is promoting this skill."
+  },
+  "errors.skill.promotionCi": {
+    "value": "Promoting needs the local CI run and its result."
+  },
+  "errors.skill.promotionCanary": {
+    "value": "Promoting needs a canary agent that has this candidate on, and what its test showed."
+  },
+  "errors.skill.researchNotReviewed": {
+    "value": "Only research that another agent reviewed and recommended can become a candidate."
+  },
+  "errors.skill.researchConverted": {
+    "value": "This research is already a candidate skill."
+  },
+  "errors.skill.researchReleased": {
+    "value": "This research was already sent for review."
   }
 }

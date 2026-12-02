@@ -299,6 +299,8 @@ import type {
   SkillInput,
   SkillPatch,
   SkillPick,
+  SkillPromotionInput,
+  SkillResearch,
   SkillSettings,
   SkillSourceUpdate,
   SpeechKey,
@@ -1271,7 +1273,19 @@ export interface ApiClient {
     restore?(orgId: string, id: string): Promise<SkillDetail>;
     /** The workspace's skill settings (older servers: absent). */
     settings?(orgId: string): Promise<SkillSettings>;
-    saveSettings?(orgId: string, input: SkillSettings): Promise<SkillSettings>;
+    saveSettings?(orgId: string, input: Partial<SkillSettings>): Promise<SkillSettings>;
+    /** ADR 0215: promote a candidate, with its review, local CI and canary run on record. */
+    promote?(orgId: string, id: string, input: SkillPromotionInput): Promise<SkillDetail>;
+    /** The agents that are canaries for candidate skills. */
+    canaries?(orgId: string): Promise<string[]>;
+    setCanary?(orgId: string, agentId: string, on: boolean): Promise<{ skillCanary: boolean }>;
+    research?(orgId: string): Promise<SkillResearch[]>;
+    releaseResearch?(orgId: string, id: string): Promise<SkillResearch>;
+    convertResearch?(
+      orgId: string,
+      id: string,
+      skillMarkdown: string,
+    ): Promise<{ research: SkillResearch; skill: SkillDetail }>;
   };
   access: {
     /** The agent's tool tree with each node's state. 404 while the backend doesn't have it. */

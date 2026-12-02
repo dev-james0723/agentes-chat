@@ -378,6 +378,13 @@ test("a provider refused this server's own OAuth app: what's wrong and who fixes
  * hit goes in `KNOWN` instead.
  */
 const PLAIN_LINE = new Set([
+  // Only an agent's `submit_skill_research` and `review_skill_research` tools meet these (ADR 0215); no screen sends them.
+  "research.title",
+  "research.material",
+  "research.sources",
+  "research.target",
+  "research.notes",
+  "research.verdict",
   // Only the lead agent's `settle_unknown_effect` tool meets these (ADR 0203 §6); a person's verdict never does.
   "run.effect_evidence_missing",
   "run.effect_lead_changed",

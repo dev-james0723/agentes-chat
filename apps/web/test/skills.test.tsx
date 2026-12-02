@@ -589,7 +589,7 @@ describe("Instalar skill: private repositories", () => {
 });
 
 describe("agent skills", () => {
-  test("Ferramentas e acesso: the library as checkboxes; a change waits for Salvar and sends every skill", async () => {
+  test("Ferramentas e acesso: the library as checkboxes; a change waits for Salvar and sends only what changed", async () => {
     const state = seedState();
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api: createFakeApi(state) });
     await settle(8);
@@ -614,13 +614,12 @@ describe("agent skills", () => {
     const set = state.calls.find((c) => c.method === "skills.setForAgent")?.args;
     expect(set?.[1]).toBe(ADA_ID);
     const sent = set?.[2] as { skillId: string; enabled: boolean }[];
-    expect(sent).toHaveLength(3);
-    expect(sent.filter((x) => x.enabled)).toHaveLength(2);
-    expect(
-      within(screen().getByRole("region", { name: "Skills" }))
-        .getByRole("checkbox", { name: /Atendimento/ })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    // Only Atendimento: a library of 500+ skills saves the same way.
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.enabled).toBe(true);
+    const after = within(screen().getByRole("region", { name: "Skills" }));
+    expect(after.getByRole("checkbox", { name: /Atendimento/ }).getAttribute("aria-checked")).toBe("true");
+    expect(after.getByRole("checkbox", { name: /Revisão de PR/ }).getAttribute("aria-checked")).toBe("true");
   });
 
   test("Ferramentas e acesso: past 6 skills a search that only hides pills; a skill switched on stays on", async () => {
@@ -668,15 +667,14 @@ describe("agent skills", () => {
       skillId: string;
       enabled: boolean;
     }[];
-    expect(sent).toHaveLength(7);
-    const on = sent.filter((x) => x.enabled).map((x) => x.skillId);
-    expect(on).toHaveLength(2);
-    expect(on).toContain(seventh.id);
+    expect(sent).toEqual([{ skillId: seventh.id, enabled: true }]);
+    expect((await api.skills.forAgent(ORG_ID, ADA_ID)).filter((x) => x.enabled)).toHaveLength(2);
   });
 
   test("Criar agente: optional Skills under the tools, the ones on for new agents already checked", async () => {
     const state = seedState();
-    await renderApp(`/org/${ORG_ID}/agents/new`, { api: createFakeApi(state) });
+    const api = createFakeApi(state);
+    await renderApp(`/org/${ORG_ID}/agents/new`, { api });
     await settle(8);
     await startAs("QA");
     await proceed(2);
@@ -694,11 +692,11 @@ describe("agent skills", () => {
     await proceed(3);
     await click(screen().getByRole("button", { name: "Criar Iris" }));
     await settle(8);
-    const sent = state.calls.find((c) => c.method === "skills.setForAgent")?.args[2] as {
-      skillId: string;
-      enabled: boolean;
-    }[];
-    expect(sent.filter((x) => x.enabled)).toHaveLength(2);
+    const set = state.calls.find((c) => c.method === "skills.setForAgent")?.args;
+    // The server already switched on Relatório semanal: only Atendimento goes.
+    expect(set?.[2]).toHaveLength(1);
+    const on = (await api.skills.forAgent(ORG_ID, set?.[1] as string)).filter((x) => x.enabled).map((x) => x.name);
+    expect(on.sort()).toEqual(["Atendimento", "Relatório semanal"]);
   });
 });
 

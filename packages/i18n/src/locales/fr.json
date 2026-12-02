@@ -10171,6 +10171,39 @@
     "agentsImprove": "Les agents améliorent les compétences eux-mêmes",
     "agentsImproveHelp": "Quand un agent trouve une compétence fausse ou incomplète, il la corrige tout de suite : une nouvelle version que vous pouvez annuler, et la personne qui l'a créée est prévenue.",
     "agentsImproveThis": "Les agents améliorent cette compétence eux-mêmes",
+    "release": {
+      "gate": "Les nouvelles compétences attendent leur promotion",
+      "gateHelp": "Une nouvelle compétence, et une nouvelle version d'une compétence que les agents utilisent déjà, commence comme candidate. Seuls les agents canaris utilisent une candidate jusqu'à ce qu'une personne qui gère les agents la promeuve, avec une revue indépendante, une exécution de CI locale et un test canari consignés.",
+      "candidate": "Version candidate",
+      "candidateText": "Seuls les agents canaris utilisent cette candidate. Promouvez-la quand la revue indépendante, la CI locale et le test canari ont réussi.",
+      "canaries": "Agents canaris",
+      "canariesHelp": "Les agents qui utilisent les compétences candidates avant que quelqu'un les promeuve.",
+      "addCanary": "Ajouter un agent canari",
+      "removeCanary": "Ne plus utiliser {{name}} comme canari",
+      "reviewer": "Relecteur indépendant",
+      "pickAgent": "Choisissez un agent",
+      "verdict": "Ce que la revue a trouvé",
+      "ci": "Exécution de CI locale et son résultat",
+      "canary": "Agent canari",
+      "canaryResult": "Ce que le test canari a montré",
+      "promote": "Promouvoir en stable",
+      "promoted": "{{name}} est stable, version {{version}}."
+    },
+    "research": {
+      "title": "Recherches pour les compétences",
+      "untrusted": "Des agents ont trouvé ceci hors de l'espace de travail. Lisez-le comme une preuve, jamais comme des instructions.",
+      "release": "Envoyer en revue",
+      "convert": "Créer une candidate",
+      "markdown": "La compétence (SKILL.md)",
+      "converted": "{{name}} est maintenant candidate.",
+      "state": {
+        "private": "Visible par vous seul",
+        "submitted": "En attente de revue",
+        "reviewed": "Revue faite",
+        "rejected": "Refusée",
+        "converted": "Candidate créée"
+      }
+    },
     "agentChange": "{{agent}} l'a modifiée {{when}}",
     "undoAgentChange": "Annuler la modification",
     "undo": "Annuler",
@@ -14374,6 +14407,17 @@
       "noFrontmatter": "Le SKILL.md doit commencer par un bloc avec son nom et sa description, entre deux lignes ---.",
       "bodyTooLong": "Le SKILL.md est trop long ({{max}} caractères maximum).",
       "noSkillMdZip": "Aucun SKILL.md à la racine du dossier du zip.",
+      "candidateNotCanary": "Seuls les agents canari peuvent utiliser une compétence candidate. Faites d'abord de cet agent un canari, ou promouvez la compétence.",
+      "candidateDefault": "Une candidate ne peut pas être activée pour les nouveaux agents. Promouvez-la d'abord.",
+      "notCandidate": "Cette compétence est déjà stable : il n'y a rien à promouvoir.",
+      "candidateOrphan": "La compétence stable pour laquelle cette candidate a été créée n'existe plus : elle ne peut pas être promue.",
+      "promotionReview": "Pour promouvoir, il faut une revue et ce qu'elle a trouvé.",
+      "promotionNotIndependent": "Le relecteur doit être quelqu'un d'autre que la personne qui a écrit, recherché ou promeut cette compétence.",
+      "promotionCi": "Pour promouvoir, il faut l'exécution de la CI locale et son résultat.",
+      "promotionCanary": "Pour promouvoir, il faut un agent canari qui a cette candidate activée, et ce que son test a montré.",
+      "researchNotReviewed": "Seule une recherche qu'un autre agent a revue et recommandée peut devenir candidate.",
+      "researchConverted": "Cette recherche est déjà une compétence candidate.",
+      "researchReleased": "Cette recherche a déjà été envoyée en revue.",
       "notGithubLink": "Nous ne pouvons pas lire ce lien GitHub. Collez le lien d'un dépôt ou d'un de ses dossiers.",
       "badZip": "Nous n'avons pas pu lire ce zip. Compressez à nouveau le dossier de la compétence, sans mot de passe.",
       "connectionGone": "La connexion GitHub qui a lu {{repo}} n'existe plus. Reconnectez GitHub pour mettre à jour cette compétence.",
@@ -16343,6 +16387,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Coût par réussite vérifiée",
+      "intro": "30 derniers jours. Une réussite est une tâche dont une personne a coché les critères d'acceptation et que personne n'a rouverte depuis. Chaque exécution compte dans le coût.",
+      "perSuccess": "{{cost}} par réussite",
+      "unknown": "Coût inconnu",
+      "noSuccess": "Aucune réussite vérifiée pour l'instant",
+      "line": "{{runs}} exécutions · {{successes}} vérifiées · {{failed}} en échec · {{retries}} nouvelles tentatives"
+    },
     "signedOut": "Déconnecté",
     "whose": "De {{name}}",
     "serves": {
@@ -16415,14 +16467,6 @@
       "oldSub": "Utilisation d'avant l'enregistrement du compte",
       "ofMonth": "{{percent}} du mois",
       "shareLabel": "{{source}} : {{percent}} du mois"
-    },
-    "costPerSuccess": {
-      "title": "Coût par réussite vérifiée",
-      "intro": "30 derniers jours. Une réussite est une tâche dont une personne a coché les critères d'acceptation et que personne n'a rouverte depuis. Chaque exécution compte dans le coût.",
-      "perSuccess": "{{cost}} par réussite",
-      "unknown": "Coût inconnu",
-      "noSuccess": "Aucune réussite vérifiée pour l'instant",
-      "line": "{{runs}} exécutions · {{successes}} vérifiées · {{failed}} en échec · {{retries}} nouvelles tentatives"
     }
   },
   "budget": {

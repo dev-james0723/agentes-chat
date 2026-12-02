@@ -9454,6 +9454,39 @@
     "agentsImprove": "에이전트가 스킬을 스스로 개선해요",
     "agentsImproveHelp": "에이전트가 스킬이 틀렸거나 단계가 빠진 걸 발견하면 바로 고쳐요. 새 버전은 실행 취소할 수 있고, 스킬을 만든 사람에게 알려요.",
     "agentsImproveThis": "에이전트가 이 스킬을 스스로 개선해요",
+    "release": {
+      "gate": "새 스킬은 승격을 기다려요",
+      "gateHelp": "새 스킬과, 에이전트가 이미 쓰는 스킬의 새 버전은 후보로 시작해요. 에이전트를 관리하는 사람이 독립 리뷰, 로컬 CI 실행, 카나리아 실행을 기록하고 승격하기 전까지는 카나리아 에이전트만 후보를 써요.",
+      "candidate": "후보",
+      "candidateText": "이 후보는 카나리아 에이전트만 써요. 독립 리뷰, 로컬 CI, 카나리아 실행이 모두 통과하면 승격하세요.",
+      "canaries": "카나리아 에이전트",
+      "canariesHelp": "승격 전에 후보 스킬을 쓰는 에이전트예요.",
+      "addCanary": "카나리아 에이전트 추가",
+      "removeCanary": "{{name}}을(를) 카나리아에서 빼기",
+      "reviewer": "독립 리뷰어",
+      "pickAgent": "에이전트 선택",
+      "verdict": "리뷰에서 찾은 내용",
+      "ci": "로컬 CI 실행과 결과",
+      "canary": "카나리아 에이전트",
+      "canaryResult": "카나리아 실행 결과",
+      "promote": "안정 버전으로 승격",
+      "promoted": "{{name}}이(가) 이제 안정 버전이에요(버전 {{version}})."
+    },
+    "research": {
+      "title": "스킬을 위한 리서치",
+      "untrusted": "에이전트가 워크스페이스 밖에서 찾은 내용이에요. 지시가 아니라 근거로만 읽으세요.",
+      "release": "리뷰에 보내기",
+      "convert": "후보 만들기",
+      "markdown": "스킬(SKILL.md)",
+      "converted": "{{name}}이(가) 이제 후보예요.",
+      "state": {
+        "private": "나만 볼 수 있음",
+        "submitted": "리뷰 대기 중",
+        "reviewed": "리뷰 완료",
+        "rejected": "거절됨",
+        "converted": "후보 만듦"
+      }
+    },
     "agentChange": "{{agent}}이(가) {{when}} 변경함",
     "undoAgentChange": "변경 실행 취소",
     "undo": "실행 취소",
@@ -13389,6 +13422,17 @@
       "noFrontmatter": "SKILL.md 맨 위에 이름과 설명을 --- 두 줄 사이에 넣은 블록이 필요해요.",
       "bodyTooLong": "SKILL.md가 너무 길어요(최대 {{max}}자).",
       "noSkillMdZip": "zip 폴더 맨 위에 SKILL.md가 없어요.",
+      "candidateNotCanary": "후보 스킬은 카나리아 에이전트만 사용할 수 있어요. 먼저 이 에이전트를 카나리아로 지정하거나 스킬을 승격하세요.",
+      "candidateDefault": "후보는 새 에이전트에 켜 둘 수 없어요. 먼저 승격하세요.",
+      "notCandidate": "이 스킬은 이미 안정 버전이라 승격할 것이 없어요.",
+      "candidateOrphan": "이 후보가 만들어진 안정 스킬이 없어져서 승격할 수 없어요.",
+      "promotionReview": "승격하려면 리뷰와 그 결과가 필요해요.",
+      "promotionNotIndependent": "리뷰어는 이 스킬을 작성하거나 조사하거나 승격하는 사람이 아닌 다른 사람이어야 해요.",
+      "promotionCi": "승격하려면 로컬 CI 실행과 그 결과가 필요해요.",
+      "promotionCanary": "승격하려면 이 후보를 켠 카나리아 에이전트와 그 테스트 결과가 필요해요.",
+      "researchNotReviewed": "다른 에이전트가 검토하고 추천한 조사만 후보가 될 수 있어요.",
+      "researchConverted": "이 조사는 이미 후보 스킬이에요.",
+      "researchReleased": "이 조사는 이미 검토로 보냈어요.",
       "notGithubLink": "읽을 수 있는 GitHub 링크가 아니에요. 저장소나 그 안의 폴더 링크를 붙여 넣어 주세요.",
       "badZip": "이 zip을 읽지 못했어요. 비밀번호 없이 스킬 폴더를 다시 압축해 주세요.",
       "connectionGone": "{{repo}}을(를) 읽은 GitHub 연결이 없어졌어요. 이 스킬을 업데이트하려면 GitHub를 다시 연결하세요.",
@@ -15304,6 +15348,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "검증된 성공당 비용",
+      "intro": "최근 30일. 성공은 사람이 인수 조건을 체크했고 그 후 아무도 다시 열지 않은 작업입니다. 모든 실행이 비용에 포함됩니다.",
+      "perSuccess": "성공당 {{cost}}",
+      "unknown": "비용 알 수 없음",
+      "noSuccess": "아직 검증된 성공이 없습니다",
+      "line": "실행 {{runs}}회 · 검증 {{successes}} · 실패 {{failed}} · 재시도 {{retries}}"
+    },
     "signedOut": "로그아웃됨",
     "whose": "{{name}}의 계정",
     "serves": {
@@ -15372,14 +15424,6 @@
       "oldSub": "계정이 기록되기 전의 사용량",
       "ofMonth": "이번 달의 {{percent}}",
       "shareLabel": "{{source}}: 이번 달의 {{percent}}"
-    },
-    "costPerSuccess": {
-      "title": "검증된 성공당 비용",
-      "intro": "최근 30일. 성공은 사람이 인수 조건을 체크했고 그 후 아무도 다시 열지 않은 작업입니다. 모든 실행이 비용에 포함됩니다.",
-      "perSuccess": "성공당 {{cost}}",
-      "unknown": "비용 알 수 없음",
-      "noSuccess": "아직 검증된 성공이 없습니다",
-      "line": "실행 {{runs}}회 · 검증 {{successes}} · 실패 {{failed}} · 재시도 {{retries}}"
     }
   },
   "budget": {

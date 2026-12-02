@@ -16,6 +16,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
 import { connectorName, scopeText } from "@agenteschat/client/lib/scopes";
+import { saveSkillAssignments, skillAssignmentChanges } from "@agenteschat/client/lib/skill-assignments";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   type AgentAppearance,
@@ -715,13 +716,16 @@ function NewAgentDialog({
         }
         if (Object.keys(chosen).length > 0) await savePart(failures, () => saveLevels(api, org.id, agent.id, chosen));
       }
+      // The new agent already has the org's default skills on: send only what differs from them.
       const skills = library.data ?? [];
       if (skills.length > 0)
         await savePart(failures, () =>
-          api.skills.setForAgent(
-            org.id,
-            agent.id,
-            skills.map((s) => ({ skillId: s.id, enabled: chosenSkills.includes(s.id) })),
+          saveSkillAssignments(
+            skillAssignmentChanges(
+              skills.filter((s) => s.defaultForNewAgents).map((s) => s.id),
+              chosenSkills,
+            ),
+            (batch) => api.skills.setForAgent(org.id, agent.id, batch),
           ),
         );
       // Its AI was set after it was made: what the workspace knew of who can think is from before it existed.

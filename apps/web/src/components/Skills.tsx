@@ -86,6 +86,7 @@ import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorCatalog";
 import { LoadingLine, LoadingList, useStepText } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { CanaryAgents, CandidateChip, ReleaseGateSetting, ReleasePanel } from "@/components/SkillRelease";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useEdited } from "@/hooks/useEdited";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
@@ -147,6 +148,7 @@ function SkillRow({ skill, users, onOpen }: { skill: Skill; users: number | null
       </button>
       <span className="skill-row__meta">
         <SourceChip skill={skill} />
+        <CandidateChip release={skill.release} />
         {skill.defaultForNewAgents && <Chip icon="check">{t("skills.defaultChip")}</Chip>}
         {skill.pendingUpdate && !skill.pendingUpdate.dismissed ? (
           <Chip icon="alert">{t(skillWaitingChip(skill.pendingUpdate))}</Chip>
@@ -246,6 +248,8 @@ export function SkillsSection({
           </span>
         </span>
       )}
+      <ReleaseGateSetting />
+      {settings.data?.releaseGate && <CanaryAgents />}
       {skills.isLoading && <LoadingList count={3} avatar={false} />}
       {noSkills && (
         <EmptyState
@@ -1264,6 +1268,7 @@ export function SkillSheet({
             <p className="muted">{s.description}</p>
             {via && <ViaLine>{via}</ViaLine>}
             <SourceUpdate skill={s} />
+            <ReleasePanel skill={s} />
             <AgentImprove skill={s} />
             {editing ? <EditSkill skill={s} onDone={() => setEditing(false)} /> : <Markdown source={s.body} />}
           </div>

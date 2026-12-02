@@ -47,6 +47,7 @@ import {
 } from "@agenteschat/client/lib/new-agent";
 import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
 import { AUTO, modelChoices, usableModels } from "@agenteschat/client/lib/providers";
+import { saveSkillAssignments, skillAssignmentChanges } from "@agenteschat/client/lib/skill-assignments";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Image } from "expo-image";
 import { usePreventRemove } from "expo-router";
@@ -445,13 +446,14 @@ function NewAgentForm({
         );
       const chosen = Object.fromEntries(granted.map((i) => [`connector:${i.id}`, levels[i.id] as Level]));
       if (Object.keys(chosen).length > 0) await savePart(failures, () => saveLevels(api, orgId, agent.id, chosen));
+      // The server turns the org's default skills on when it makes the agent, which is what this screen
+      // chooses: nothing differs, so nothing is sent (the whole library used to be, past the server's limit).
       const list = library.data ?? [];
+      const defaults = list.filter((s) => s.defaultForNewAgents).map((s) => s.id);
       if (list.length > 0)
         await savePart(failures, () =>
-          api.skills.setForAgent(
-            orgId,
-            agent.id,
-            list.map((s) => ({ skillId: s.id, enabled: s.defaultForNewAgents })),
+          saveSkillAssignments(skillAssignmentChanges(defaults, defaults), (batch) =>
+            api.skills.setForAgent(orgId, agent.id, batch),
           ),
         );
       // The AI the server suggests for me: an account of mine on its computer; the workspace's model needs nothing.

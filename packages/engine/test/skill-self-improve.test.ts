@@ -133,7 +133,7 @@ describe("agents improve skills by themselves (ADR 0120, ADR 0020)", () => {
   test("on by default: a person's skill changes at once, body and text files, with history, Desfazer and its author told once", async () => {
     f = await setup({ skillTools: true });
     const { author, skill } = await personSkill(f);
-    expect(await getSkillSettings(f.db, f.owner.id, f.org.id)).toEqual({ agentsImprove: true });
+    expect(await getSkillSettings(f.db, f.owner.id, f.org.id)).toEqual({ agentsImprove: true, releaseGate: false });
     const run = await personRun(f);
     await step(run, "load_skill", { name: "deploy" }, "loaded");
 
@@ -272,7 +272,7 @@ describe("agents improve skills by themselves (ADR 0120, ADR 0020)", () => {
       ForbiddenError,
     );
     await setSkillSettings(f.db, f.owner.id, f.org.id, { agentsImprove: false });
-    expect(await getSkillSettings(f.db, member.id, f.org.id)).toEqual({ agentsImprove: false });
+    expect(await getSkillSettings(f.db, member.id, f.org.id)).toEqual({ agentsImprove: false, releaseGate: false });
 
     const run = await personRun(f, member.id);
     await usedSkill(run);

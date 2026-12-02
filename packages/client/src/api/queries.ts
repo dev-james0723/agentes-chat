@@ -4679,7 +4679,7 @@ export const useSkillSettings = (orgId: string, enabled = true) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.skillSettings(orgId),
-    queryFn: () => api.skills.settings?.(orgId) ?? Promise.resolve({ agentsImprove: true }),
+    queryFn: (): Promise<SkillSettings> => api.skills.settings?.(orgId) ?? Promise.resolve({ agentsImprove: true }),
     enabled,
     retry: false,
   });
@@ -4755,7 +4755,7 @@ export function useSkillAction(orgId: string, { silent = false } = {}) {
         | { type: "revert"; id: string }
         | { type: "restore"; id: string }
         | { type: "updateFromSource" | "approveUpdate" | "dismissUpdate" | "reopenUpdate" | "undoUpdate"; id: string }
-        | { type: "settings"; settings: SkillSettings }
+        | { type: "settings"; settings: Partial<SkillSettings> }
         | { type: "assign"; agentId: string; skills: { skillId: string; enabled: boolean }[] },
     ): Promise<unknown> => {
       switch (action.type) {

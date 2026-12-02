@@ -56,8 +56,17 @@ import {
   settingsRows,
   type WantedLine,
 } from "../settings-proposals";
+import { releaseGateOn } from "../skill-release-gate";
 import { queueSkillSync } from "../skill-sync";
-import { editedByAgents, pinBlobs, runsCode, skillFolderFiles, writeSkillBody, writeSkillChange } from "../skills";
+import {
+  editedByAgents,
+  pinBlobs,
+  runsCode,
+  saveSkill,
+  skillFolderFiles,
+  writeSkillBody,
+  writeSkillChange,
+} from "../skills";
 import { ALL_TOOLS } from "../tools/scopes";
 import type { ToolContext } from "../tools/types";
 import {
@@ -480,14 +489,17 @@ export async function decideProposal(
     checkContent(options.finalText);
     await checkPermissionText(options.judge, orgId, options.finalText);
   }
-  const blobs = options.blobs && p.skillPath ? await pinBlobs(options.blobs, orgId) : options.blobs;
+  // Pinned for a file change, and for the release gate's candidate, which copies the skill's files (ADR 0215).
+  const blobs = options.blobs ? await pinBlobs(options.blobs, orgId) : options.blobs;
   const events = holdEvents(options.pubsub);
   const decided = await db.transaction(async (tx) => {
     const as = tx as unknown as Database;
     let status: Proposal["status"] = decision === "accept" ? "accepted" : "rejected";
     if (decision === "accept" && p.target === "skill") {
-      if (!(await appliedToSkill({ db: as, blobs }, p))) status = "stale";
-      else await queueAcceptedSkill(as, p, actorId);
+      const applied = await appliedToSkill({ db: as, blobs }, p, actorId);
+      if (!applied) status = "stale";
+      // A candidate (the release gate) isn't the skill agents use: its promotion is what gets synced.
+      else if (applied !== "candidate") await queueAcceptedSkill(as, p, actorId);
     } else if (decision === "accept" && p.target === "org_context") {
       const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId)).for("update");
       if (!org || sha256(org.context) !== p.baseHash) status = "stale";
@@ -785,7 +797,11 @@ async function queueAcceptedSkill(db: Database, p: Proposal, actorId: string) {
   });
 }
 
-async function appliedToSkill(deps: { db: Database; blobs?: BlobStoreResolver }, p: Proposal) {
+async function appliedToSkill(
+  deps: { db: Database; blobs?: BlobStoreResolver },
+  p: Proposal,
+  actorId: string,
+): Promise<boolean | "candidate"> {
   const { db } = deps;
   const id = proposalSkillId(p);
   if (!id) return false;
@@ -797,6 +813,30 @@ async function appliedToSkill(deps: { db: Database; blobs?: BlobStoreResolver },
     .where(and(eq(schema.skills.id, id), eq(schema.skills.orgId, p.orgId), isNull(schema.skills.deletedAt)))
     .for("update");
   if (!skill) return false;
+  // The release gate (ADR 0215): accepting a change to a stable skill writes its candidate (the stable skill with this
+  // change), which canary agents run until a person promotes it; the stable skill stays as it is.
+  if (skill.release === "stable" && (await releaseGateOn(db, p.orgId))) {
+    if (!deps.blobs) throw new ValidationError("Skill files can't be copied on this server (no storage)");
+    const files = await skillFolderFiles({ db, blobs: deps.blobs }, skill);
+    if (!p.skillPath) {
+      if (sha256(skill.body) !== p.baseHash) return false;
+    } else {
+      const now = files.find((f) => f.path === p.skillPath);
+      if (sha256(now ? new TextDecoder().decode(now.data) : "") !== p.baseHash) return false;
+    }
+    const path = p.skillPath;
+    await saveSkill({ db, blobs: deps.blobs }, actorId, p.orgId, {
+      name: skill.name,
+      description: skill.description,
+      body: path ? skill.body : p.proposedText,
+      metadata: skill.metadata,
+      source: "manual",
+      files: path
+        ? [...files.filter((f) => f.path !== path), { path, data: new TextEncoder().encode(p.proposedText) }]
+        : files,
+    });
+    return "candidate";
+  }
   if (!p.skillPath) {
     if (sha256(skill.body) !== p.baseHash) return false;
     await writeSkillBody(db, skill, p.proposedText);

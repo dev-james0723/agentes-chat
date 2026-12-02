@@ -9828,6 +9828,39 @@
     "agentsImprove": "Agenten verbessern Skills selbst",
     "agentsImproveHelp": "Findet ein Agent einen Skill falsch oder ohne einen Schritt, korrigiert er ihn sofort: eine neue Version, die du rückgängig machen kannst, und wer den Skill erstellt hat, erfährt es.",
     "agentsImproveThis": "Agenten verbessern diesen Skill selbst",
+    "release": {
+      "gate": "Neue Skills warten auf Freigabe",
+      "gateHelp": "Ein neuer Skill und eine neue Version eines Skills, den Agenten schon nutzen, starten als Kandidat. Nur Canary-Agenten nutzen einen Kandidaten, bis jemand, der Agenten verwaltet, ihn freigibt, mit einer unabhängigen Prüfung, einem lokalen CI-Lauf und einem Canary-Lauf als Nachweis.",
+      "candidate": "Kandidat",
+      "candidateText": "Nur Canary-Agenten nutzen diesen Kandidaten. Gib ihn frei, wenn die unabhängige Prüfung, die lokale CI und der Canary-Lauf bestanden sind.",
+      "canaries": "Canary-Agenten",
+      "canariesHelp": "Die Agenten, die Kandidaten nutzen, bevor jemand sie freigibt.",
+      "addCanary": "Canary-Agenten hinzufügen",
+      "removeCanary": "{{name}} nicht mehr als Canary nutzen",
+      "reviewer": "Unabhängige Prüfung durch",
+      "pickAgent": "Agenten wählen",
+      "verdict": "Was die Prüfung ergab",
+      "ci": "Lokaler CI-Lauf und Ergebnis",
+      "canary": "Canary-Agent",
+      "canaryResult": "Was der Canary-Lauf zeigte",
+      "promote": "Als stabil freigeben",
+      "promoted": "{{name}} ist jetzt stabil, Version {{version}}."
+    },
+    "research": {
+      "title": "Recherche für Skills",
+      "untrusted": "Agenten haben das außerhalb des Workspace gefunden. Lies es als Beleg, nie als Anweisung.",
+      "release": "Zur Prüfung freigeben",
+      "convert": "Kandidat erstellen",
+      "markdown": "Der Skill (SKILL.md)",
+      "converted": "{{name}} ist jetzt ein Kandidat.",
+      "state": {
+        "private": "Nur für dich sichtbar",
+        "submitted": "Wartet auf Prüfung",
+        "reviewed": "Geprüft",
+        "rejected": "Abgelehnt",
+        "converted": "Kandidat erstellt"
+      }
+    },
     "agentChange": "{{agent}} hat ihn geändert {{when}}",
     "undoAgentChange": "Änderung rückgängig machen",
     "undo": "Rückgängig",
@@ -13902,6 +13935,17 @@
       "noFrontmatter": "Die SKILL.md braucht oben einen Block mit Name und Beschreibung zwischen zwei ----Zeilen.",
       "bodyTooLong": "Die SKILL.md ist zu lang (max. {{max}} Zeichen).",
       "noSkillMdZip": "Keine SKILL.md oben im Ordner der Zip-Datei.",
+      "candidateNotCanary": "Nur Kanarien-Agenten können einen Skill-Kandidaten nutzen. Mach diesen Agenten zuerst zum Kanarienvogel oder befördere den Skill.",
+      "candidateDefault": "Ein Kandidat kann nicht für neue Agenten aktiviert sein. Befördere ihn zuerst.",
+      "notCandidate": "Dieser Skill ist schon stabil, es gibt also nichts zu befördern.",
+      "candidateOrphan": "Der stabile Skill, für den dieser Kandidat erstellt wurde, existiert nicht mehr, daher kann er nicht befördert werden.",
+      "promotionReview": "Zum Befördern braucht es ein Review und was es ergeben hat.",
+      "promotionNotIndependent": "Wer reviewt, muss jemand anderes sein als wer diesen Skill geschrieben, recherchiert oder befördert.",
+      "promotionCi": "Zum Befördern braucht es den lokalen CI-Lauf und sein Ergebnis.",
+      "promotionCanary": "Zum Befördern braucht es einen Kanarien-Agenten, der diesen Kandidaten aktiviert hat, und was sein Test gezeigt hat.",
+      "researchNotReviewed": "Nur Recherche, die ein anderer Agent geprüft und empfohlen hat, kann zum Kandidaten werden.",
+      "researchConverted": "Diese Recherche ist schon ein Skill-Kandidat.",
+      "researchReleased": "Diese Recherche wurde schon zur Prüfung geschickt.",
       "notGithubLink": "Diesen GitHub-Link können wir nicht lesen. Füge den Link zu einem Repository oder einem Ordner darin ein.",
       "badZip": "Diese Zip-Datei können wir nicht lesen. Packe den Ordner des Skills neu, ohne Passwort.",
       "connectionGone": "Die GitHub-Verbindung, die {{repo}} gelesen hat, ist weg. Verbinde GitHub erneut, um diesen Skill zu aktualisieren.",
@@ -15845,6 +15889,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Kosten pro bestätigtem Erfolg",
+      "intro": "Letzte 30 Tage. Ein Erfolg ist eine Aufgabe, deren Abnahmekriterien eine Person abgehakt hat und die seitdem niemand wieder geöffnet hat. Jeder Lauf zählt zu den Kosten.",
+      "perSuccess": "{{cost}} pro Erfolg",
+      "unknown": "Kosten unbekannt",
+      "noSuccess": "Noch kein bestätigter Erfolg",
+      "line": "{{runs}} Läufe · {{successes}} bestätigt · {{failed}} fehlgeschlagen · {{retries}} Wiederholungen"
+    },
     "signedOut": "Abgemeldet",
     "whose": "von {{name}}",
     "serves": {
@@ -15915,14 +15967,6 @@
       "oldSub": "Verbrauch von vor der Erfassung des Kontos",
       "ofMonth": "{{percent}} des Monats",
       "shareLabel": "{{source}}: {{percent}} des Monats"
-    },
-    "costPerSuccess": {
-      "title": "Kosten pro bestätigtem Erfolg",
-      "intro": "Letzte 30 Tage. Ein Erfolg ist eine Aufgabe, deren Abnahmekriterien eine Person abgehakt hat und die seitdem niemand wieder geöffnet hat. Jeder Lauf zählt zu den Kosten.",
-      "perSuccess": "{{cost}} pro Erfolg",
-      "unknown": "Kosten unbekannt",
-      "noSuccess": "Noch kein bestätigter Erfolg",
-      "line": "{{runs}} Läufe · {{successes}} bestätigt · {{failed}} fehlgeschlagen · {{retries}} Wiederholungen"
     }
   },
   "budget": {

@@ -50,6 +50,7 @@ import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
 import { keeperKey } from "@agenteschat/client/lib/personal-view";
 import { AUTO, apiProviderOf, isAuto, modelChoices, usableModels } from "@agenteschat/client/lib/providers";
 import { scopeText } from "@agenteschat/client/lib/scopes";
+import { saveSkillAssignments, skillAssignmentChanges } from "@agenteschat/client/lib/skill-assignments";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AffixInput,
@@ -797,11 +798,11 @@ function NewAgentFlow({
     }
     const libraryList = library.data ?? [];
     if (libraryList.length > 0) {
+      // The new agent already has the org's default skills on: send only what differs from them.
+      const defaults = libraryList.filter((s) => s.defaultForNewAgents).map((s) => s.id);
       await savePart(failures, () =>
-        api.skills.setForAgent(
-          org.id,
-          agent.id,
-          libraryList.map((s) => ({ skillId: s.id, enabled: skillIds?.has(s.id) ?? s.defaultForNewAgents })),
+        saveSkillAssignments(skillAssignmentChanges(defaults, skillIds ? [...skillIds] : defaults), (batch) =>
+          api.skills.setForAgent(org.id, agent.id, batch),
         ),
       );
     }

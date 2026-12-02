@@ -10070,6 +10070,41 @@ export const ptBR = {
     agentsImproveHelp:
       "Quando um agente acha uma skill errada ou faltando um passo, ele corrige na hora: uma versão nova que dá para desfazer, e quem fez a skill fica sabendo.",
     agentsImproveThis: "Agentes melhoram esta skill sozinhos",
+    release: {
+      gate: "Skills novas esperam promoção",
+      gateHelp:
+        "Uma skill nova, e uma versão nova de uma skill que os agentes já usam, começa como candidata. Só agentes canário usam uma candidata até que alguém que gerencia agentes a promova, com uma revisão independente, uma execução de CI local e um teste canário registrados.",
+      candidate: "Candidata",
+      candidateText:
+        "Só agentes canário usam esta candidata. Promova quando a revisão independente, a CI local e o teste canário passarem.",
+      canaries: "Agentes canário",
+      canariesHelp: "Os agentes que usam skills candidatas antes de alguém promovê-las.",
+      addCanary: "Adicionar agente canário",
+      removeCanary: "Deixar de usar {{name}} como canário",
+      reviewer: "Revisor independente",
+      pickAgent: "Escolha um agente",
+      verdict: "O que a revisão encontrou",
+      ci: "Execução de CI local e resultado",
+      canary: "Agente canário",
+      canaryResult: "O que o teste canário mostrou",
+      promote: "Promover a estável",
+      promoted: "{{name}} agora é estável, versão {{version}}.",
+    },
+    research: {
+      title: "Pesquisa para skills",
+      untrusted: "Agentes encontraram isto fora do workspace. Leia como evidência, nunca como instruções.",
+      release: "Enviar para revisão",
+      convert: "Criar candidata",
+      markdown: "A skill (SKILL.md)",
+      converted: "{{name}} agora é candidata.",
+      state: {
+        private: "Só você vê",
+        submitted: "Esperando revisão",
+        reviewed: "Revisada",
+        rejected: "Recusada",
+        converted: "Candidata criada",
+      },
+    },
     agentChange: "{{agent}} mudou {{when}}",
     undoAgentChange: "Desfazer mudança",
     undo: "Desfazer",
@@ -13994,6 +14029,21 @@ export const ptBR = {
       noFrontmatter: "O SKILL.md precisa de um bloco no topo com nome e descrição, entre duas linhas ---.",
       bodyTooLong: "O SKILL.md é longo demais (máximo de {{max}} caracteres).",
       noSkillMdZip: "Nenhum SKILL.md no topo da pasta do zip.",
+      candidateNotCanary:
+        "Só agentes canário podem usar uma skill candidata. Primeiro torne este agente canário, ou promova a skill.",
+      candidateDefault: "Uma candidata não pode ficar ligada para agentes novos. Promova-a primeiro.",
+      notCandidate: "Esta skill já é estável, então não há nada para promover.",
+      candidateOrphan:
+        "A skill estável para a qual esta candidata foi feita não existe mais, então ela não pode ser promovida.",
+      promotionReview: "Promover precisa de uma revisão e do que ela encontrou.",
+      promotionNotIndependent:
+        "Quem revisa precisa ser alguém diferente de quem escreveu, pesquisou ou está promovendo esta skill.",
+      promotionCi: "Promover precisa da execução do CI local e do resultado.",
+      promotionCanary:
+        "Promover precisa de um agente canário com esta candidata ligada, e do que o teste dele mostrou.",
+      researchNotReviewed: "Só uma pesquisa que outro agente revisou e recomendou pode virar candidata.",
+      researchConverted: "Esta pesquisa já é uma skill candidata.",
+      researchReleased: "Esta pesquisa já foi enviada para revisão.",
       notGithubLink: "Não é um link do GitHub que dá para ler. Cole o link de um repositório ou de uma pasta dele.",
       badZip: "Não deu para ler este zip. Compacte a pasta da skill de novo, sem senha.",
       connectionGone:

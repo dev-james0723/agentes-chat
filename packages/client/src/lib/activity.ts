@@ -220,6 +220,10 @@ const BUILTIN: Record<string, ActivityKind> = {
   offer_invites: "offeringInvites",
   offer_install_skill: "offeringSkill",
   update_skill_from_source: "updatingSkills",
+  // Research for skills (ADR 0215): recording it, then another agent reviewing it.
+  submit_skill_research: "updatingSkills",
+  research_to_review: "consultingSkill",
+  review_skill_research: "consultingSkill",
   // Building a capability (Foundry): drafting and staging it, its sandboxed tests, then its approval.
   propose_foundry_capability: "updatingSkills",
   stage_foundry_package: "updatingSkills",

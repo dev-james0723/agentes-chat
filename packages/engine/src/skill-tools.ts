@@ -393,7 +393,9 @@ export function createSkillToolSource(
                 ? "Agents don't change this skill by themselves here, so the change is a proposal"
                 : change.why === "locked"
                   ? "A person locked this skill, so the change is a proposal"
-                  : "The change is a proposal";
+                  : change.why === "release"
+                    ? "This skill is stable, and a stable skill changes only when a person promotes a reviewed candidate, so the change is a proposal; accepted, it becomes the skill's candidate"
+                    : "The change is a proposal";
           return carded(
             `${why} (${change.proposalIds.join(", ")}): someone who manages agents accepts it on the card under your reply.${waits} Use your fix in this turn.`,
           );
@@ -579,7 +581,11 @@ export function createSkillToolSource(
                 ].join(" and ");
                 lines.push(`${row.name}: the update ${why}, so it waits for approval.`);
               } else {
-                lines.push(`${row.name}: updated to v${r.skill.version}.`);
+                lines.push(
+                  r.skill.release === "candidate"
+                    ? `${row.name}: its link's new version is the candidate ${r.skill.name} (v${r.skill.version}); the skill stays as it is until a person promotes the candidate after an independent review and a canary run.`
+                    : `${row.name}: updated to v${r.skill.version}.`,
+                );
                 if (ctx.runId) {
                   const s = r.skill;
                   await recordAgentActions(ctx.db, ctx, [

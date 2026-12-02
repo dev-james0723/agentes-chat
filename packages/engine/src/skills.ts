@@ -19,6 +19,13 @@ import { appTokenForRepo, boundInstallations, type GitHubAppConfig, type GitHubH
 import { assertStorageRoom } from "./limits";
 import { assertPublicHttpsUrl, type ResolveHost } from "./net-guard";
 import { can, requirePermission } from "./organizations";
+import {
+  assertCandidatesOnlyForCanary,
+  candidateNameFor,
+  releaseGateOn,
+  servedToAgent,
+  setSkillReleaseGate,
+} from "./skill-release-gate";
 import { inflateZipEntry, listZip, type ZipListing } from "./zip";
 
 const { skills, skillFiles, agentSkills } = schema;
@@ -293,6 +300,12 @@ export interface SkillView {
   lastUpdate: { fromVersion: number; at: string; agentId: string | null; waited: boolean } | null;
   /** "Agentes melhoram as skills sozinhos" set for this skill; null: the workspace's setting. */
   agentsImprove: boolean | null;
+  /** Its release (ADR 0215): a `candidate` serves only canary agents until a person promotes it. */
+  release: "stable" | "candidate";
+  /** A candidate made from a new version of a stable skill: that skill's id. */
+  candidateOf: string | null;
+  /** How it was last promoted, if it was. */
+  promoted: { at: string; byUserId: string; candidateVersion: number } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -363,6 +376,15 @@ const view = (s: SkillRow): SkillView => ({
         }
       : null,
   agentsImprove: s.agentsImprove,
+  release: s.release === "candidate" ? "candidate" : "stable",
+  candidateOf: s.releaseRecord?.candidateOf ?? null,
+  promoted: s.releaseRecord?.promoted
+    ? {
+        at: s.releaseRecord.promoted.at,
+        byUserId: s.releaseRecord.promoted.byUserId,
+        candidateVersion: s.releaseRecord.promoted.candidateVersion,
+      }
+    : null,
   createdAt: s.createdAt.toISOString(),
   updatedAt: s.updatedAt.toISOString(),
 });
@@ -577,10 +599,63 @@ export async function saveSkill(
     defaultForNewAgents?: boolean;
     /** Refuse an existing name, including a soft-deleted one. */
     createOnly?: boolean;
+    /**
+     * The release gate (ADR 0215): `promotion` writes a stable skill (a person promoting a candidate, `skill-release.ts`);
+     * `research` names the research a candidate is made from. Neither comes from a request.
+     */
+    release?: { promotion?: true; researchId?: string };
   },
 ): Promise<SkillDetail> {
   await requirePermission(deps.db, actorId, orgId, "manage_agents");
   validateSkill(input);
+  // The release gate: a new skill lands as a candidate, and a new version of a stable one lands in its candidate
+  // (`<name>-candidate`), which only canary agents load until a person promotes it. A promotion writes the stable skill.
+  // Research (ADR 0215) is outside content: it is always a candidate, whatever the workspace's gate.
+  if (!input.release?.promotion && (input.release?.researchId || (await releaseGateOn(deps.db, orgId)))) {
+    const [current] = await deps.db
+      .select({ id: skills.id, release: skills.release, deletedAt: skills.deletedAt })
+      .from(skills)
+      .where(and(eq(skills.orgId, orgId), eq(skills.slug, input.name)));
+    if (current && !current.deletedAt && current.release === "stable") {
+      if (input.createOnly) throw new ConflictError("Skill name is already taken", "skill.name_taken");
+      return saveCandidate(deps, actorId, orgId, { ...input, name: candidateNameFor(input.name) }, current.id);
+    }
+    return saveCandidate(deps, actorId, orgId, input, null);
+  }
+  return writeSkill(deps, actorId, orgId, input, null);
+}
+
+/** Saves `input` as a candidate (ADR 0215); `candidateOf`: the stable skill it is a new version of. */
+async function saveCandidate(
+  deps: SkillDeps,
+  actorId: string,
+  orgId: string,
+  input: Parameters<typeof saveSkill>[3],
+  candidateOf: string | null,
+): Promise<SkillDetail> {
+  const from = input.release?.researchId ? "research" : input.source === "url" ? "link" : "person";
+  return writeSkill(
+    deps,
+    actorId,
+    orgId,
+    // A candidate is never a default for new agents: it isn't promoted yet.
+    { ...input, defaultForNewAgents: false },
+    {
+      ...(candidateOf ? { candidateOf } : {}),
+      from,
+      ...(input.release?.researchId ? { researchId: input.release.researchId } : {}),
+    },
+  );
+}
+
+/** The write itself; `candidate`: save it as a candidate with this record (else as `release` leaves it). */
+async function writeSkill(
+  deps: SkillDeps,
+  actorId: string,
+  orgId: string,
+  input: Parameters<typeof saveSkill>[3],
+  candidate: SkillRow["releaseRecord"],
+): Promise<SkillDetail> {
   const files = await planFiles(deps, orgId, input.files ?? []);
   // Publish the version only with all its file rows; a concurrent text edit must not copy a half-written import.
   return deps.db.transaction(async (tx) => {
@@ -611,6 +686,8 @@ export async function saveSkill(
           deletedAt: null,
           editedSinceSource: false,
           linkBase: null,
+          ...(candidate ? { release: "candidate" as const, releaseRecord: candidate } : {}),
+          ...(input.release?.promotion ? { release: "stable" as const } : {}),
           updatedAt: new Date(),
         })
         .where(eq(skills.id, existing.id))
@@ -635,6 +712,7 @@ export async function saveSkill(
           sourceHash: input.sourceHash ?? null,
           defaultForNewAgents: input.defaultForNewAgents ?? false,
           createdByUserId: actorId,
+          ...(candidate ? { release: "candidate" as const, releaseRecord: candidate } : {}),
         })
         .onConflictDoNothing({ target: [skills.orgId, skills.slug] })
         .returning();
@@ -1393,6 +1471,23 @@ export async function updateSkill(
   input: { description?: string; body?: string; defaultForNewAgents?: boolean },
 ) {
   await requirePermission(deps.db, actorId, orgId, "manage_agents");
+  // The release gate (ADR 0215): editing a stable skill's text writes its candidate, with the stable one's files.
+  if ((input.description !== undefined || input.body !== undefined) && (await releaseGateOn(deps.db, orgId))) {
+    const [s] = await deps.db
+      .select()
+      .from(skills)
+      .where(and(eq(skills.id, id), eq(skills.orgId, orgId), isNull(skills.deletedAt)));
+    if (!s) throw new NotFoundError("Skill not found");
+    if (s.release === "stable")
+      return saveSkill(deps, actorId, orgId, {
+        name: s.name,
+        description: input.description ?? s.description,
+        body: input.body ?? s.body,
+        metadata: s.metadata,
+        source: "manual",
+        files: await skillFolderFiles(deps, s),
+      });
+  }
   return deps.db.transaction(async (tx) => {
     const db = tx as unknown as Database;
     const [s] = await db
@@ -1401,6 +1496,11 @@ export async function updateSkill(
       .where(and(eq(skills.id, id), eq(skills.orgId, orgId), isNull(skills.deletedAt)))
       .for("update");
     if (!s) throw new NotFoundError("Skill not found");
+    if (input.defaultForNewAgents && s.release === "candidate")
+      throw new ValidationError(
+        "A candidate can't be a default for new agents until it is promoted",
+        "skill.candidate_default",
+      );
     if (input.description === undefined && input.body === undefined && input.defaultForNewAgents !== undefined) {
       const [row] = await db
         .update(skills)
@@ -1520,7 +1620,13 @@ export async function pinBlobs(blobs: BlobStoreResolver, orgId: string): Promise
 }
 
 /** Whether agents change this person-made skill at once ("Agentes melhoram as skills sozinhos"): its own, else the workspace's. */
-export async function agentsImproveSkill(db: Database, s: Pick<SkillRow, "orgId" | "agentsImprove">) {
+export async function agentsImproveSkill(
+  db: Database,
+  s: Pick<SkillRow, "orgId" | "agentsImprove"> & { release?: string },
+) {
+  // The release gate (ADR 0215): agents improve candidates by themselves; a stable skill changes only by promotion, so
+  // their fix to it is a proposal, and accepting it makes the candidate.
+  if (s.release === "stable" && (await releaseGateOn(db, s.orgId))) return false;
   if (s.agentsImprove !== null) return s.agentsImprove;
   const [row] = await db
     .select({ on: schema.organizationSettings.agentsImproveSkills })
@@ -1532,7 +1638,10 @@ export async function agentsImproveSkill(db: Database, s: Pick<SkillRow, "orgId"
 /** The workspace's "Agentes melhoram as skills sozinhos" (on by default). */
 export async function getSkillSettings(db: Database, actorId: string, orgId: string) {
   await requirePermission(db, actorId, orgId, "read");
-  return { agentsImprove: await agentsImproveSkill(db, { orgId, agentsImprove: null }) };
+  return {
+    agentsImprove: await agentsImproveSkill(db, { orgId, agentsImprove: null }),
+    releaseGate: await releaseGateOn(db, orgId),
+  };
 }
 
 /** Who manages agents turns "Agentes melhoram as skills sozinhos" on or off for the workspace. */
@@ -1540,24 +1649,27 @@ export async function setSkillSettings(
   db: Database,
   actorId: string,
   orgId: string,
-  input: { agentsImprove: boolean },
+  input: { agentsImprove?: boolean; releaseGate?: boolean },
 ) {
   await requirePermission(db, actorId, orgId, "manage_agents");
-  await db
-    .insert(schema.organizationSettings)
-    .values({ orgId, agentsImproveSkills: input.agentsImprove })
-    .onConflictDoUpdate({
-      target: schema.organizationSettings.orgId,
-      set: { agentsImproveSkills: input.agentsImprove, updatedAt: new Date() },
+  if (input.agentsImprove !== undefined) {
+    await db
+      .insert(schema.organizationSettings)
+      .values({ orgId, agentsImproveSkills: input.agentsImprove })
+      .onConflictDoUpdate({
+        target: schema.organizationSettings.orgId,
+        set: { agentsImproveSkills: input.agentsImprove, updatedAt: new Date() },
+      });
+    await recordAudit(db, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: input.agentsImprove ? "skills.agents_improve_on" : "skills.agents_improve_off",
+      target: { type: "organization", id: orgId },
+      details: {},
     });
-  await recordAudit(db, {
-    orgId,
-    actor: { type: "person", id: actorId },
-    action: input.agentsImprove ? "skills.agents_improve_on" : "skills.agents_improve_off",
-    target: { type: "organization", id: orgId },
-    details: {},
-  });
-  return { agentsImprove: input.agentsImprove };
+  }
+  if (input.releaseGate !== undefined) await setSkillReleaseGate(db, actorId, orgId, input.releaseGate);
+  return getSkillSettings(db, actorId, orgId);
 }
 
 /** The same for one skill (who manages agents); null follows the workspace again. */
@@ -1719,19 +1831,30 @@ export async function setAgentSkills(
   if (!can(membership, "manage_agents") && agent.ownerUserId !== actorId) {
     throw new ForbiddenError("Only an admin or the agent's owner can change its skills");
   }
-  const ids = [...new Set(input.map((i) => i.skillId))];
+  // Only the entries sent change: a skill not in the list keeps its row (no row is off). The same skill twice: the
+  // last entry wins. One statement, so a request applies whole or not at all.
+  const last = new Map<string, boolean>();
+  for (const i of input) last.set(i.skillId, i.enabled);
+  const ids = [...last.keys()];
   if (ids.length > 0) {
     const found = await db
-      .select({ id: skills.id })
+      .select({ id: skills.id, name: skills.name, release: skills.release })
       .from(skills)
       .where(and(eq(skills.orgId, orgId), inArray(skills.id, ids), isNull(skills.deletedAt)));
     if (found.length !== ids.length) throw new ValidationError("Every skill must belong to this organization");
-  }
-  for (const i of input) {
+    await assertCandidatesOnlyForCanary(
+      db,
+      orgId,
+      agentId,
+      found.filter((f) => last.get(f.id) === true),
+    );
     await db
       .insert(agentSkills)
-      .values({ orgId, agentId, skillId: i.skillId, enabled: i.enabled })
-      .onConflictDoUpdate({ target: [agentSkills.agentId, agentSkills.skillId], set: { enabled: i.enabled } });
+      .values(ids.map((skillId) => ({ orgId, agentId, skillId, enabled: last.get(skillId) === true })))
+      .onConflictDoUpdate({
+        target: [agentSkills.agentId, agentSkills.skillId],
+        set: { enabled: sql`excluded.enabled` },
+      });
   }
   await recordAudit(db, {
     orgId,
@@ -1756,6 +1879,8 @@ export async function enabledSkills(db: Database, orgId: string, agentId: string
         eq(agentSkills.enabled, true),
         eq(skills.orgId, orgId),
         isNull(skills.deletedAt),
+        // A candidate serves only canary agents (ADR 0215).
+        servedToAgent(agentId),
       ),
     )
     .orderBy(asc(skills.name));
@@ -1775,6 +1900,7 @@ export async function agentSkillByName(db: Database, orgId: string, agentId: str
         eq(skills.orgId, orgId),
         eq(skills.slug, name.trim().toLowerCase()),
         isNull(skills.deletedAt),
+        servedToAgent(agentId),
       ),
     );
   return row?.skill ?? null;

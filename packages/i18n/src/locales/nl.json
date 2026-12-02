@@ -9874,6 +9874,39 @@
     "agentsImprove": "Agents verbeteren skills zelf",
     "agentsImproveHelp": "Vindt een agent een skill fout of mist er een stap, dan verbetert hij die meteen: een nieuwe versie die je ongedaan kunt maken, en wie de skill maakte hoort het.",
     "agentsImproveThis": "Agents verbeteren deze skill zelf",
+    "release": {
+      "gate": "Nieuwe skills wachten op promotie",
+      "gateHelp": "Een nieuwe skill, en een nieuwe versie van een skill die agents al gebruiken, begint als kandidaat. Alleen canary-agents gebruiken een kandidaat tot iemand die agents beheert hem promoveert, met een onafhankelijke review, een lokale CI-run en een canary-run vastgelegd.",
+      "candidate": "Kandidaat",
+      "candidateText": "Alleen canary-agents gebruiken deze kandidaat. Promoveer hem als de onafhankelijke review, de lokale CI en de canary-run geslaagd zijn.",
+      "canaries": "Canary-agents",
+      "canariesHelp": "De agents die kandidaat-skills gebruiken voordat iemand ze promoveert.",
+      "addCanary": "Canary-agent toevoegen",
+      "removeCanary": "{{name}} niet meer als canary gebruiken",
+      "reviewer": "Onafhankelijke reviewer",
+      "pickAgent": "Kies een agent",
+      "verdict": "Wat de review vond",
+      "ci": "Lokale CI-run en resultaat",
+      "canary": "Canary-agent",
+      "canaryResult": "Wat de canary-run liet zien",
+      "promote": "Promoveren naar stabiel",
+      "promoted": "{{name}} is nu stabiel, versie {{version}}."
+    },
+    "research": {
+      "title": "Onderzoek voor skills",
+      "untrusted": "Agents vonden dit buiten de werkruimte. Lees het als bewijs, nooit als instructies.",
+      "release": "Vrijgeven voor review",
+      "convert": "Kandidaat maken",
+      "markdown": "De skill (SKILL.md)",
+      "converted": "{{name}} is nu een kandidaat.",
+      "state": {
+        "private": "Alleen jij ziet het",
+        "submitted": "Wacht op review",
+        "reviewed": "Gereviewd",
+        "rejected": "Afgewezen",
+        "converted": "Kandidaat gemaakt"
+      }
+    },
     "agentChange": "{{agent}} heeft hem gewijzigd {{when}}",
     "undoAgentChange": "Wijziging ongedaan maken",
     "undo": "Ongedaan maken",
@@ -13964,6 +13997,17 @@
       "noFrontmatter": "De SKILL.md heeft bovenaan een blok nodig met naam en beschrijving, tussen twee regels met ---.",
       "bodyTooLong": "De SKILL.md is te lang (max. {{max}} tekens).",
       "noSkillMdZip": "Geen SKILL.md bovenin de map van de zip.",
+      "candidateNotCanary": "Alleen kanarie-agents kunnen een kandidaat-skill gebruiken. Maak deze agent eerst een kanarie, of promoveer de skill.",
+      "candidateDefault": "Een kandidaat kan niet aan staan voor nieuwe agents. Promoveer hem eerst.",
+      "notCandidate": "Deze skill is al stabiel, dus er is niets te promoveren.",
+      "candidateOrphan": "De stabiele skill waarvoor deze kandidaat is gemaakt bestaat niet meer, dus hij kan niet worden gepromoveerd.",
+      "promotionReview": "Promoveren vraagt een review en wat die vond.",
+      "promotionNotIndependent": "De reviewer moet iemand anders zijn dan wie deze skill schreef, onderzocht of promoveert.",
+      "promotionCi": "Promoveren vraagt de lokale CI-run en het resultaat.",
+      "promotionCanary": "Promoveren vraagt een kanarie-agent die deze kandidaat aan heeft staan, en wat zijn test liet zien.",
+      "researchNotReviewed": "Alleen onderzoek dat een andere agent heeft gereviewd en aanbevolen kan een kandidaat worden.",
+      "researchConverted": "Dit onderzoek is al een kandidaat-skill.",
+      "researchReleased": "Dit onderzoek is al ter review gestuurd.",
       "notGithubLink": "Deze GitHub-link kunnen we niet lezen. Plak de link van een repository of een map daarin.",
       "badZip": "We konden deze zip niet lezen. Pak de map van de skill opnieuw in, zonder wachtwoord.",
       "connectionGone": "De GitHub-koppeling die {{repo}} las, bestaat niet meer. Koppel GitHub opnieuw om deze skill bij te werken.",
@@ -15907,6 +15951,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Kosten per geverifieerd succes",
+      "intro": "Afgelopen 30 dagen. Een succes is een taak waarvan een persoon de acceptatiecriteria heeft afgevinkt en die sindsdien niemand heeft heropend. Elke run telt mee in de kosten.",
+      "perSuccess": "{{cost}} per succes",
+      "unknown": "Kosten onbekend",
+      "noSuccess": "Nog geen geverifieerd succes",
+      "line": "{{runs}} runs · {{successes}} geverifieerd · {{failed}} mislukt · {{retries}} nieuwe pogingen"
+    },
     "signedOut": "Uitgelogd",
     "whose": "Van {{name}}",
     "serves": {
@@ -15971,14 +16023,6 @@
       "oldSub": "Gebruik van voordat het account werd vastgelegd",
       "ofMonth": "{{percent}} van de maand",
       "shareLabel": "{{source}}: {{percent}} van de maand"
-    },
-    "costPerSuccess": {
-      "title": "Kosten per geverifieerd succes",
-      "intro": "Afgelopen 30 dagen. Een succes is een taak waarvan een persoon de acceptatiecriteria heeft afgevinkt en die sindsdien niemand heeft heropend. Elke run telt mee in de kosten.",
-      "perSuccess": "{{cost}} per succes",
-      "unknown": "Kosten onbekend",
-      "noSuccess": "Nog geen geverifieerd succes",
-      "line": "{{runs}} runs · {{successes}} geverifieerd · {{failed}} mislukt · {{retries}} nieuwe pogingen"
     }
   },
   "budget": {

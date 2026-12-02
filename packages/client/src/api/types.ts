@@ -4426,6 +4426,11 @@ export interface Skill {
   } | null;
   /** "Agentes melhoram as skills sozinhos" set for this skill; null: the workspace's setting. */
   agentsImprove?: boolean | null;
+  /** ADR 0215: a `candidate` serves only canary agents until a person promotes it (older servers: absent). */
+  release?: "stable" | "candidate";
+  /** A candidate made from a new version of a stable skill: that skill. */
+  candidateOf?: string | null;
+  promoted?: { at: string; byUserId: string; candidateVersion: number } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -4544,6 +4549,39 @@ export interface SkillPatch {
 /** The workspace's skill settings: "Agentes melhoram as skills sozinhos" (on by default). */
 export interface SkillSettings {
   agentsImprove: boolean;
+  /** The skill release gate (ADR 0215); older servers: absent. */
+  releaseGate?: boolean;
+}
+
+/** What promoting a candidate puts on record (ADR 0215). */
+export interface SkillPromotionInput {
+  reviewer: { agentId?: string; userId?: string; verdict: string };
+  ci: string;
+  canary: { agentId: string; result: string };
+}
+
+/** Research an agent submitted for a skill (ADR 0215): untrusted outside content, never a skill by itself. */
+export interface SkillResearch {
+  id: string;
+  title: string;
+  state: "private" | "submitted" | "reviewed" | "rejected" | "converted";
+  agentId: string | null;
+  ownerUserId: string | null;
+  targetSkillId: string | null;
+  material: string;
+  materialSha256: string;
+  sources: { url: string; title?: string; retrievedAt?: string }[];
+  review: {
+    at: string;
+    agentId?: string;
+    userId?: string;
+    verdict: "recommend" | "revise" | "reject";
+    notes: string;
+  } | null;
+  candidateSkillId: string | null;
+  releasedAt: string | null;
+  createdAt: string;
+  untrusted: true;
 }
 
 /** A skill an agent made from its own how-tos (ADR 0120), archived ones too. */

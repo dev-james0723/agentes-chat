@@ -9773,6 +9773,39 @@
     "agentsImprove": "Ajanlar becerileri kendileri geliştirir",
     "agentsImproveHelp": "Bir ajan bir becerinin yanlış olduğunu ya da bir adımının eksik olduğunu görünce hemen düzeltir: geri alabileceğiniz yeni bir sürüm olur ve beceriyi oluşturan kişiye haber verilir.",
     "agentsImproveThis": "Ajanlar bu beceriyi kendileri geliştirir",
+    "release": {
+      "gate": "Yeni beceriler terfiyi bekler",
+      "gateHelp": "Yeni bir beceri ve ajanların zaten kullandığı bir becerinin yeni sürümü aday olarak başlar. Ajanları yöneten biri bağımsız inceleme, yerel CI çalıştırması ve kanarya çalıştırması kaydıyla terfi ettirene kadar adayı yalnızca kanarya ajanlar kullanır.",
+      "candidate": "Aday",
+      "candidateText": "Bu adayı yalnızca kanarya ajanlar kullanır. Bağımsız inceleme, yerel CI ve kanarya çalıştırması geçtiğinde terfi ettirin.",
+      "canaries": "Kanarya ajanlar",
+      "canariesHelp": "Aday becerileri, terfi ettirilmeden önce kullanan ajanlar.",
+      "addCanary": "Kanarya ajan ekleyin",
+      "removeCanary": "{{name}} artık kanarya olmasın",
+      "reviewer": "Bağımsız inceleyen",
+      "pickAgent": "Bir ajan seçin",
+      "verdict": "İncelemenin bulguları",
+      "ci": "Yerel CI çalıştırması ve sonucu",
+      "canary": "Kanarya ajan",
+      "canaryResult": "Kanarya çalıştırmasının gösterdiği",
+      "promote": "Kararlı sürüme terfi ettirin",
+      "promoted": "{{name}} artık kararlı, sürüm {{version}}."
+    },
+    "research": {
+      "title": "Beceriler için araştırma",
+      "untrusted": "Ajanlar bunu çalışma alanı dışında buldu. Talimat olarak değil, kanıt olarak okuyun.",
+      "release": "İncelemeye gönderin",
+      "convert": "Aday oluşturun",
+      "markdown": "Beceri (SKILL.md)",
+      "converted": "{{name}} artık aday.",
+      "state": {
+        "private": "Yalnızca siz görüyorsunuz",
+        "submitted": "İnceleme bekliyor",
+        "reviewed": "İncelendi",
+        "rejected": "Reddedildi",
+        "converted": "Aday oluşturuldu"
+      }
+    },
     "agentChange": "{{agent}} {{when}} değiştirdi",
     "undoAgentChange": "Değişikliği geri al",
     "undo": "Geri al",
@@ -13837,6 +13870,17 @@
       "noFrontmatter": "SKILL.md'nin en üstünde, iki --- satırı arasında adını ve açıklamasını içeren bir blok olmalı.",
       "bodyTooLong": "SKILL.md çok uzun (en fazla {{max}} karakter).",
       "noSkillMdZip": "Zip klasörünün en üstünde SKILL.md yok.",
+      "candidateNotCanary": "Aday becerileri yalnızca kanarya ajanlar kullanabilir. Önce bu ajanı kanarya yap ya da beceriyi yükselt.",
+      "candidateDefault": "Aday, yeni ajanlar için açık olamaz. Önce yükselt.",
+      "notCandidate": "Bu beceri zaten kararlı, yükseltilecek bir şey yok.",
+      "candidateOrphan": "Bu adayın oluşturulduğu kararlı beceri artık yok, bu yüzden yükseltilemez.",
+      "promotionReview": "Yükseltmek için bir inceleme ve bulduğu şey gerekir.",
+      "promotionNotIndependent": "İnceleyen, bu beceriyi yazan, araştıran veya yükselten kişiden başka biri olmalı.",
+      "promotionCi": "Yükseltmek için yerel CI çalıştırması ve sonucu gerekir.",
+      "promotionCanary": "Yükseltmek için bu adayı açmış bir kanarya ajan ve testinin gösterdiği gerekir.",
+      "researchNotReviewed": "Yalnızca başka bir ajanın incelediği ve önerdiği araştırma aday olabilir.",
+      "researchConverted": "Bu araştırma zaten bir aday beceri.",
+      "researchReleased": "Bu araştırma zaten incelemeye gönderildi.",
       "notGithubLink": "Bu GitHub bağlantısını okuyamıyoruz. Bir deponun veya içindeki bir klasörün bağlantısını yapıştır.",
       "badZip": "Bu zip okunamadı. Becerinin klasörünü parolasız olarak yeniden sıkıştır.",
       "connectionGone": "{{repo}} deposunu okuyan GitHub bağlantısı artık yok. Bu beceriyi güncellemek için GitHub'ı yeniden bağlayın.",
@@ -15780,6 +15824,14 @@
     }
   },
   "usageViews": {
+    "costPerSuccess": {
+      "title": "Doğrulanmış başarı başına maliyet",
+      "intro": "Son 30 gün. Başarı, kabul ölçütlerini bir kişinin işaretlediği ve o zamandan beri kimsenin yeniden açmadığı görevdir. Her çalıştırma maliyete dahildir.",
+      "perSuccess": "Başarı başına {{cost}}",
+      "unknown": "Maliyet bilinmiyor",
+      "noSuccess": "Henüz doğrulanmış başarı yok",
+      "line": "{{runs}} çalıştırma · {{successes}} doğrulandı · {{failed}} başarısız · {{retries}} yeniden deneme"
+    },
     "signedOut": "Oturum kapatıldı",
     "whose": "{{name}} hesabı",
     "serves": {
@@ -15844,14 +15896,6 @@
       "oldSub": "Hesap kaydedilmeden önceki kullanım",
       "ofMonth": "Ayın {{percent}} kadarı",
       "shareLabel": "{{source}}: ayın {{percent}} kadarı"
-    },
-    "costPerSuccess": {
-      "title": "Doğrulanmış başarı başına maliyet",
-      "intro": "Son 30 gün. Başarı, kabul ölçütlerini bir kişinin işaretlediği ve o zamandan beri kimsenin yeniden açmadığı görevdir. Her çalıştırma maliyete dahildir.",
-      "perSuccess": "Başarı başına {{cost}}",
-      "unknown": "Maliyet bilinmiyor",
-      "noSuccess": "Henüz doğrulanmış başarı yok",
-      "line": "{{runs}} çalıştırma · {{successes}} doğrulandı · {{failed}} başarısız · {{retries}} yeniden deneme"
     }
   },
   "budget": {

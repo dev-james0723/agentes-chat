@@ -5,6 +5,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { notifySkillUpdate, resolveSkillWaiting } from "./notification-producers";
 import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
+import { candidateNameFor, releaseGateOn } from "./skill-release-gate";
 import {
   loadSkill,
   readSkillSource,
@@ -132,6 +133,16 @@ export async function updateSkillFromSource(
       .returning();
     return skillDetail(deps.db, row ?? s);
   };
+  // The release gate (ADR 0215): a stable skill's new version from its link lands in its candidate. Its candidate
+  // already holding what the link holds is no new version.
+  const gated = s.release === "stable" && (await releaseGateOn(deps.db, orgId));
+  if (gated) {
+    const [candidate] = await deps.db
+      .select({ sourceHash: skills.sourceHash })
+      .from(skills)
+      .where(and(eq(skills.orgId, orgId), eq(skills.slug, candidateNameFor(s.name)), isNull(skills.deletedAt)));
+    if (candidate?.sourceHash === hash) return { status: "unchanged", skill: await mark({}) };
+  }
   if (hash === s.sourceHash || (!s.sourceHash && (await sameAsInstalled(deps, s, incoming)))) {
     if (s.pendingUpdate && !s.pendingUpdate.dismissed) await resolveSkillWaiting(deps, orgId, s.id);
     return { status: "unchanged", skill: await mark({ sourceHash: hash, pendingUpdate: null }) };
@@ -159,6 +170,11 @@ export async function updateSkillFromSource(
   }
   const before = snapshot(s);
   const saved = await saveSkill(deps, actorId, orgId, incoming);
+  // Saved as its candidate: the stable skill stays as it is, and was only read.
+  if (saved.id !== s.id) {
+    await mark({});
+    return { status: "updated", skill: saved, before };
+  }
   const waiting = s.pendingUpdate && !s.pendingUpdate.dismissed ? s.pendingUpdate : null;
   if (waiting) await resolveSkillWaiting(deps, orgId, s.id);
   // A person chose the waiting update: Desfazer gives the choice back.
