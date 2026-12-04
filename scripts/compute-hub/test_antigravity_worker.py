@@ -192,6 +192,38 @@ class AntigravityWorkerTests(unittest.TestCase):
         self.assertTrue(receipt["timed_out"])
         self.assertFalse(receipt["probe_completed"])
 
+    def test_only_inner_usage_probe_timeout_returns_downloadable_incomplete_diagnostic(self):
+        original = worker.bounded_run
+        def usage_timeout(argv, **kwargs):
+            if "/usage" in argv:
+                return worker.CommandResult(-9, b"fixture-private-stdout", b"fixture-private-stderr", timed_out=True)
+            return original(argv, **kwargs)
+        for operation in ["probe", "execute"]:
+            with self.subTest(operation=operation):
+                for file in self.outputs.iterdir():
+                    file.unlink()
+                if operation == "probe":
+                    execute_config = self.config.copy()
+                    self.config.update(operation="probe", prompt="", outputs=[])
+                else:
+                    self.config = execute_config
+                with patch.object(worker, "bounded_run", side_effect=usage_timeout):
+                    code, receipt = self.run_fixture(sandbox=False)
+                self.assertEqual(code == 0, operation == "probe")
+                self.assertTrue(receipt["timed_out"])
+                self.assertFalse(receipt["generation_invoked"])
+                self.assertFalse(receipt["agent_execution_verified"])
+                self.assertFalse(receipt["probe_completed"])
+                self.assertEqual(receipt["auth_state"], "unknown")
+                self.assertEqual(receipt["quota_state"], "unknown")
+                self.assertNotIn("fixture-private-", json.dumps(receipt))
+                if operation == "probe":
+                    self.assertEqual(receipt["state"], "diagnostic_incomplete")
+                    self.assertEqual(receipt["reason"], "usage_probe_timeout")
+                    self.assertEqual(receipt["agy_version"], "1.5.24")
+                    self.assertIn("--print-timeout", receipt["supported_flags"])
+                    self.assertEqual(set(receipt["missing_prerequisites"]), {"sandbox_unavailable", "native_cloud_auth_unverified"})
+
     def test_invalid_output_directory_cannot_receive_receipt_through_symlink(self):
         self.write_config()
         linked = self.root / "linked-output"

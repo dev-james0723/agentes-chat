@@ -483,8 +483,15 @@ def run_worker(input_dir, output_dir):
                 raise Blocked("agy_required_flags_unavailable")
             if config["operation"] == "probe" and any(flag not in receipt["supported_flags"] for flag in flags[:5]):
                 receipt["missing_prerequisites"].append("agy_execution_flags_unavailable")
+            usage_timeout = left(25)
             usage = bounded_run([agy, "-p", "/usage", "--print-timeout", "20s"],
-                                cwd=workspace, env=env, timeout=left(25), max_bytes=32768)
+                                cwd=workspace, env=env, timeout=usage_timeout, max_bytes=32768)
+            # Only the inner diagnostic command's own time budget may produce
+            # a downloadable partial result. A spent worker deadline, size-limit
+            # violation, or failed execute remains a failed reviewed recipe.
+            if (config["operation"] == "probe" and usage.timed_out and not usage.output_limited
+                    and usage_timeout == 25 and time.monotonic() < deadline):
+                raise Blocked("usage_probe_timeout")
             check_command(usage, receipt)
             receipt.update(usage_state(usage))
             receipt["probe_completed"] = True
@@ -541,7 +548,11 @@ def run_worker(input_dir, output_dir):
             receipt["timed_out"] = True
         if "output_limit" in str(exc):
             receipt["output_limited"] = True
-        if receipt["operation"] == "probe" and str(exc) in {"agy_not_installed", "agy_version_unavailable", "agy_required_flags_unavailable"}:
+        if receipt["operation"] == "probe" and str(exc) == "usage_probe_timeout":
+            receipt["missing_prerequisites"].append("native_cloud_auth_unverified")
+            receipt.update(state="diagnostic_incomplete", probe_completed=False)
+            code = 0
+        elif receipt["operation"] == "probe" and str(exc) in {"agy_not_installed", "agy_version_unavailable", "agy_required_flags_unavailable"}:
             receipt["missing_prerequisites"].append(str(exc))
             receipt.update(state="success", reason="diagnostic_only", probe_completed=True)
             code = 0

@@ -27,7 +27,7 @@ First prepare a **remote diagnostic recipe** with `james-cloud-compute agent --s
 {"version":1,"operation":"probe","data_class":"public","consent_ref":null,"prompt":"","context":[],"outputs":[],"runtimes":["CPU"],"wall_seconds":180}
 ```
 
-Review and execute that exact recipe through the policy/submit flow below. Its `agent-receipt.json` distinguishes runtime CLI capability, native authentication and effective isolation. A successful diagnostic job may report a missing prerequisite; it always says `agent_execution_verified: false`. It does not establish that an agent completed a task. No API key, local auth cache or browser profile is uploaded. `/usage` checks native runtime authentication/quota without a model-generation prompt; a missing runtime sign-in stays a prerequisite.
+Review and execute that exact recipe through the policy/submit flow below. Its `agent-receipt.json` distinguishes runtime CLI capability, native authentication and effective isolation. A successful diagnostic job may report a missing prerequisite; it always says `agent_execution_verified: false`. If the bounded `/usage` subprocess times out, the diagnostic still returns a receipt with `reason: usage_probe_timeout`, `probe_completed: false` and unknown authentication/quota. This preserves prior version/flag/sandbox observations; a model task still fails closed. No API key, local auth cache or browser profile is uploaded. `/usage` checks native runtime authentication/quota without a model-generation prompt; a timeout does not prove the user is signed out.
 
 For an actual agent task, supply an explicit prompt and file list:
 

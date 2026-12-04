@@ -20,6 +20,8 @@ The remote worker uses the existing JCC input/output paths, reconstructs a job w
 
 ## Constraints
 
+A valid read-only probe preserves partial capability observations when the bounded native `/usage` command times out. Its downloadable receipt states `usage_probe_timeout`, authentication/quota unknown, `probe_completed: false` and `agent_execution_verified: false`. A transport success means the diagnostic artifact was delivered. Execute mode, invalid input, an overall deadline or an oversized response still fails closed.
+
 - Python standard library only for local preparation/routing; no new package dependency or model service.
 - One existing account, ledger and executor; no raw prompt/native execution tool or independent queue.
 - Preserve 16-file/100 MiB input and output ceilings, 512 KiB entry script and 30–600 second recipe wall bounds; the generated worker may impose tighter context/headroom limits.
