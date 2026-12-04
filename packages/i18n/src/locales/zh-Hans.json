@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "仅使用已有的 Colab 计算单元",
+    "empty": "尚未连接经审核的计算提供方。",
+    "balance": "可用余额",
+    "rate": "每小时用量",
+    "active": "活跃运行环境",
+    "reserved": "已预留额度",
+    "cap": "本地 CU 上限",
+    "settlement": "等待结算",
+    "unknown": "未解决的任务",
+    "jobs": "近期计算任务",
+    "observed": "观测时间：{{time}}",
+    "note": "预留额度为估算值。不购买额外额度，也不使用付费备用方案。",
+    "ready": "可运行已批准的配方",
+    "blocked": "派工已阻止",
+    "readonly": "只读",
+    "authorization_required": "请在主机上重新连接 Google。",
+    "no_grant": "没有有效的读取授权。",
+    "offline": "主机离线",
+    "upgrade_required": "请更新主机运行器。",
+    "unavailable": "提供方不可用。",
+    "job": {
+      "held": "已预留",
+      "running": "运行中",
+      "settlement_pending": "结算待定",
+      "settled": "已结算",
+      "released": "已释放",
+      "unknown": "未解决"
+    }
+  },
   "openRouterFallback": {
     "title": "OpenRouter 回退",
     "intro": "优先使用订阅。符合条件的代理和例程共享每月 50 美元的独立限额。",

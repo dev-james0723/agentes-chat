@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "保有済みの Colab 計算ユニットのみ",
+    "empty": "確認済みの計算プロバイダーが接続されていません。",
+    "balance": "利用可能残高",
+    "rate": "時間あたりの使用量",
+    "active": "稼働中のランタイム",
+    "reserved": "予約済みユニット",
+    "cap": "ローカル CU 上限",
+    "settlement": "精算待ち",
+    "unknown": "未解決のジョブ",
+    "jobs": "最近の計算ジョブ",
+    "observed": "確認時刻：{{time}}",
+    "note": "予約量は推定値です。追加購入や有料の代替処理は行いません。",
+    "ready": "承認済みレシピを実行可能",
+    "blocked": "実行を停止中",
+    "readonly": "読み取り専用",
+    "authorization_required": "ホストで Google に再接続してください。",
+    "no_grant": "有効な読み取り権限がありません。",
+    "offline": "ホストがオフライン",
+    "upgrade_required": "ホストのランナーを更新してください。",
+    "unavailable": "プロバイダーを利用できません。",
+    "job": {
+      "held": "予約済み",
+      "running": "実行中",
+      "settlement_pending": "精算保留",
+      "settled": "精算済み",
+      "released": "解放済み",
+      "unknown": "未解決"
+    }
+  },
   "openRouterFallback": {
     "title": "OpenRouter フォールバック",
     "intro": "サブスクリプションを優先します。対象のエージェントとルーチンは、月額50米ドルの独立した上限を共有します。",

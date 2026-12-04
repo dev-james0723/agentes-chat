@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
+  COMPUTE_HUB_REQUEST_TIMEOUT_MS,
   createFakeErrorReporter,
+  HOST_MCP_TIMEOUT_MS,
   MACHINE_PROTOCOL_VERSION,
+  type MachineRequest,
   orgTopic,
   type ServerFrame,
   sealSecret,
@@ -50,6 +53,7 @@ import {
   TASK_OFFLINE_GRACE_MS,
   type ToolContext,
 } from "../src";
+import { MACHINE_RPC_KEEP_MS, requestTimeoutMs } from "../src/machine-hub";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
 import { until } from "./stream-fixtures";
@@ -160,6 +164,192 @@ const within = <T>(p: Promise<T>, ms = 200) =>
     ),
     Bun.sleep(ms).then(() => "pending" as const),
   ]);
+
+describe("native host MCP deadlines and cancellation", () => {
+  const binding = {
+    orgId: "org",
+    machineId: "machine",
+    agentId: "agent",
+    profileId: "compute-hub",
+    revision: "a".repeat(64),
+  };
+  const computeRequest = (ids: Partial<typeof binding> = {}) =>
+    ({
+      op: "host_mcp",
+      request: {
+        ...binding,
+        ...ids,
+        action: "call",
+        runId: "run",
+        callId: crypto.randomUUID(),
+        tool: "compute_submit",
+        args: { recipe_id: "cpu-build", idempotency_key: "test-submit" },
+        approved: true,
+      },
+    }) satisfies MachineRequest;
+
+  test("only the exact serialized approved compute call gets the extended request allowance", () => {
+    const compute = computeRequest();
+    expect(requestTimeoutMs(JSON.parse(JSON.stringify(compute)))).toBe(COMPUTE_HUB_REQUEST_TIMEOUT_MS);
+    const ordinary: MachineRequest[] = [
+      { ...compute, request: { ...compute.request, approved: false } },
+      JSON.parse(JSON.stringify({ ...compute, request: { ...compute.request, approved: undefined } })),
+      { ...compute, request: { ...compute.request, tool: "compute_status" } },
+      { ...compute, request: { ...compute.request, profileId: "another-profile" } },
+      { op: "host_mcp", request: { ...binding, action: "catalog" } },
+      { op: "host_mcp", request: { ...binding, action: "compute_snapshot", actorId: "owner" } },
+      { op: "host_mcp", request: { ...binding, action: "close" } },
+      { op: "host_mcp", request: { action: "profiles", orgId: "org", machineId: "machine", actorId: "owner" } },
+    ];
+    for (const request of ordinary) expect(requestTimeoutMs(request)).toBe(HOST_MCP_TIMEOUT_MS);
+    // The direct RPC row must survive the whole request, including the origin's reply slack.
+    expect(MACHINE_RPC_KEEP_MS).toBeGreaterThan(COMPUTE_HUB_REQUEST_TIMEOUT_MS + 10_000);
+  });
+
+  test("the socket-owning replica derives the compute deadline from the persisted request", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "compute-caller", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+    const request = computeRequest({ orgId: f.org.id, machineId: paired.machineId, agentId: f.agent.id });
+    const timers = spyOn(globalThis, "setTimeout");
+    try {
+      // No timeout option travels in machine_rpc: the serialized approval and tool identity carry the bound.
+      const pending = hubB.call(paired.machineId, request);
+      await until(() => runner.sent.some((s) => s.type === "request" && s.op === "host_mcp"), "compute dispatch");
+      const sent = runner.sent.find((s) => s.type === "request" && s.op === "host_mcp") as Request;
+      expect(timers.mock.calls.filter(([, ms]) => ms === COMPUTE_HUB_REQUEST_TIMEOUT_MS)).toHaveLength(1);
+      const [row] = await f.db.select().from(schema.machineRpc);
+      expect(row?.request).toEqual(JSON.parse(JSON.stringify(request)));
+      expect(row?.status).toBe("running");
+      await runner.frame({ type: "result", id: sent.id, ok: true, data: { content: "finished", isError: false } });
+      expect(await pending).toEqual({ content: "finished", isError: false });
+      expect(runner.sent.filter((s) => s.type === "request" && s.op === "host_mcp")).toHaveLength(1);
+    } finally {
+      timers.mockRestore();
+    }
+  });
+
+  test("an oversized caller option cannot expand an ordinary host MCP deadline on either replica", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "ordinary-caller", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+    const compute = computeRequest({ orgId: f.org.id, machineId: paired.machineId, agentId: f.agent.id });
+    const timers = spyOn(globalThis, "setTimeout");
+    try {
+      for (const hub of [hubA, hubB]) {
+        timers.mockClear();
+        const callId = crypto.randomUUID();
+        const pending = hub.call(
+          paired.machineId,
+          { ...compute, request: { ...compute.request, callId, tool: "compute_status" } },
+          { timeoutMs: COMPUTE_HUB_REQUEST_TIMEOUT_MS },
+        );
+        const dispatched = () =>
+          runner.sent.find(
+            (s) =>
+              s.type === "request" && s.op === "host_mcp" && s.request.action === "call" && s.request.callId === callId,
+          );
+        await until(() => !!dispatched(), "ordinary host dispatch");
+        expect(timers.mock.calls.filter(([, ms]) => ms === HOST_MCP_TIMEOUT_MS)).toHaveLength(1);
+        expect(timers.mock.calls.some(([, ms]) => ms === COMPUTE_HUB_REQUEST_TIMEOUT_MS)).toBe(false);
+        await runner.frame({
+          type: "result",
+          id: (dispatched() as Request).id,
+          ok: true,
+          data: { content: "status", isError: false },
+        });
+        expect(await pending).toEqual({ content: "status", isError: false });
+      }
+    } finally {
+      timers.mockRestore();
+    }
+  });
+
+  test("an already-aborted compute call never writes a remote row or reaches either runner path", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "aborted-caller", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+    const controller = new AbortController();
+    controller.abort();
+    for (const hub of [hubA, hubB]) {
+      await expect(hub.call(paired.machineId, computeRequest(), { signal: controller.signal })).rejects.toMatchObject({
+        code: "canceled",
+      });
+    }
+    expect(runner.sent.some((s) => s.type === "request" && s.op === "host_mcp")).toBe(false);
+    expect(await f.db.select().from(schema.machineRpc)).toHaveLength(0);
+  });
+
+  test("canceling queued remote compute remains canceled when a delayed request event arrives", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "queued-caller", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+    const publish = f.pubsub.publish.bind(f.pubsub);
+    let queued: Parameters<typeof publish> | undefined;
+    const messages = spyOn(f.pubsub, "publish").mockImplementation((topic, event) => {
+      if (event.type === "machine.rpc") {
+        queued = [topic, event];
+        return Promise.resolve();
+      }
+      return publish(topic, event);
+    });
+    try {
+      const controller = new AbortController();
+      const pending = hubB.call(paired.machineId, computeRequest(), { signal: controller.signal });
+      const outcome = within(pending, 1000);
+      await until(() => !!queued, "queued compute request");
+      controller.abort();
+      expect(await outcome).toMatchObject({ code: "canceled" });
+      const [row] = await f.db.select().from(schema.machineRpc);
+      expect(row).toMatchObject({ status: "failed", reply: { ok: false, error: { code: "canceled" } } });
+      if (!queued) throw new Error("no queued request");
+      await publish(...queued);
+      await publish(...queued); // A duplicate delivery cannot revive the failed row either.
+      await Bun.sleep(20);
+      expect(runner.sent.some((s) => s.type === "request" && s.op === "host_mcp")).toBe(false);
+    } finally {
+      messages.mockRestore();
+    }
+  });
+
+  test("canceling a dispatched remote compute call reaches the owner once and never replays it", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "cancel-caller", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+    const controller = new AbortController();
+    const pending = hubB.call(paired.machineId, computeRequest(), { signal: controller.signal });
+    const outcome = within(pending, 1000);
+    await until(() => runner.sent.some((s) => s.type === "request" && s.op === "host_mcp"), "compute dispatch");
+    const sent = runner.sent.find((s) => s.type === "request" && s.op === "host_mcp") as Request;
+    controller.abort();
+    await until(() => runner.sent.some((s) => s.type === "cancel" && s.id === sent.id), "remote compute cancel");
+    expect(await outcome).toMatchObject({ code: "canceled" });
+    expect(runner.sent.filter((s) => s.type === "cancel" && s.id === sent.id)).toHaveLength(1);
+    // A late result is not proof that cancel rolled back effects, and cannot cause a new submission.
+    await runner.frame({ type: "result", id: sent.id, ok: true, data: { content: "late", isError: false } });
+    expect(runner.sent.filter((s) => s.type === "request" && s.op === "host_mcp")).toHaveLength(1);
+  });
+});
 
 describe("a runner that dies mid-request (brain turns never stay working)", () => {
   test("a new socket for the same machine fails the old one's requests at once, even if its close never comes", async () => {

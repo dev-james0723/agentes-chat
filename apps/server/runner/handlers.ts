@@ -646,7 +646,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
   // Protocol 9: paused by the owner. What already runs finishes; status, output and cancel still answer.
   if (
     (NEW_WORK_OPS.has(req.op) ||
-      (req.op === "host_mcp" && ["catalog", "call"].includes(req.request.action)) ||
+      (req.op === "host_mcp" && ["catalog", "call", "compute_snapshot"].includes(req.request.action)) ||
       workStream(req)) &&
     ctx.paused?.()
   )

@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "Alleen bestaande Colab-rekeneenheden",
+    "empty": "Er is geen beoordeelde aanbieder verbonden.",
+    "balance": "Beschikbaar saldo",
+    "rate": "Verbruik per uur",
+    "active": "Actieve omgevingen",
+    "reserved": "Gereserveerde eenheden",
+    "cap": "Lokale CU-limiet",
+    "settlement": "Wacht op verrekening",
+    "unknown": "Onopgeloste taken",
+    "jobs": "Recente rekentaken",
+    "observed": "Gemeten op {{time}}",
+    "note": "Reserveringen zijn schattingen. Geen aankopen of betaalde alternatieven.",
+    "ready": "Klaar voor goedgekeurde recepten",
+    "blocked": "Uitvoering geblokkeerd",
+    "readonly": "Alleen lezen",
+    "authorization_required": "Verbind Google opnieuw op de computer.",
+    "no_grant": "Geen geldige leestoestemming.",
+    "offline": "Computer offline",
+    "upgrade_required": "Werk de runner op de computer bij.",
+    "unavailable": "Aanbieder niet beschikbaar.",
+    "job": {
+      "held": "Gereserveerd",
+      "running": "Wordt uitgevoerd",
+      "settlement_pending": "Verrekening in behandeling",
+      "settled": "Verrekend",
+      "released": "Vrijgegeven",
+      "unknown": "Onopgelost"
+    }
+  },
   "openRouterFallback": {
     "title": "OpenRouter-uitwijkoptie",
     "intro": "Abonnementen gaan voor. Geschikte agents en routines delen een afzonderlijke maandlimiet van 50 USD.",

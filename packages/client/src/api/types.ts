@@ -8044,3 +8044,29 @@ export interface PhoneDeviceInput {
   name?: string;
   audience?: DeviceAudience;
 }
+
+/** Live owner-visible compute account status. CU is not USD and not a guaranteed GPU rate. */
+export interface ComputeHubStatus {
+  providers: {
+    connectionId: string;
+    label: string;
+    state: "balance_verified" | "authorization_required" | "unavailable" | "no_grant" | "offline" | "upgrade_required";
+    observedAt?: string;
+    balanceMcu?: number;
+    rateMcu?: number;
+    activeAssignments?: number;
+    dispatchEnabled?: boolean;
+    admissionReady?: boolean;
+    capMcu?: number;
+    reservedMcu?: number;
+    activeJobs?: number;
+    settlementPendingJobs?: number;
+    unknownJobs?: number;
+    jobs?: {
+      id: string;
+      gpu: "CPU" | "T4" | "L4" | "A100" | "H100" | "G4";
+      state: "held" | "running" | "unknown" | "settlement_pending" | "settled" | "released";
+      reservedMcu: number;
+    }[];
+  }[];
+}

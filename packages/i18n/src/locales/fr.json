@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "Unités de calcul Colab déjà disponibles uniquement",
+    "empty": "Aucun fournisseur vérifié n’est connecté.",
+    "balance": "Solde disponible",
+    "rate": "Consommation par heure",
+    "active": "Environnements actifs",
+    "reserved": "Crédits réservés",
+    "cap": "Plafond local en CU",
+    "settlement": "En attente de décompte",
+    "unknown": "Tâches non résolues",
+    "jobs": "Tâches de calcul récentes",
+    "observed": "Observé le {{time}}",
+    "note": "Les réservations sont des estimations. Aucun achat ni recours payant.",
+    "ready": "Prêt pour les recettes approuvées",
+    "blocked": "Exécution bloquée",
+    "readonly": "Lecture seule",
+    "authorization_required": "Reconnectez Google sur l’ordinateur.",
+    "no_grant": "Aucun droit de lecture actuel.",
+    "offline": "Ordinateur hors ligne",
+    "upgrade_required": "Mettez à jour l’exécuteur.",
+    "unavailable": "Fournisseur indisponible.",
+    "job": {
+      "held": "Réservé",
+      "running": "En cours",
+      "settlement_pending": "Décompte en attente",
+      "settled": "Décompté",
+      "released": "Libéré",
+      "unknown": "Non résolu"
+    }
+  },
   "openRouterFallback": {
     "title": "Repli OpenRouter",
     "intro": "Les abonnements passent en premier. Les agents et routines admissibles partagent un plafond mensuel indépendant de 50 USD.",

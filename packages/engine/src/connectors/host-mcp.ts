@@ -1,5 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { HOST_MCP_PROTOCOL, type HostMcpBinding, type HostMcpRequest, type HostMcpTool } from "@agenteschat/adapters";
+import {
+  COMPUTE_HUB_PROTOCOL,
+  COMPUTE_HUB_REQUEST_TIMEOUT_MS,
+  HOST_MCP_PROTOCOL,
+  HOST_MCP_TIMEOUT_MS,
+  type HostMcpBinding,
+  type HostMcpRequest,
+  type HostMcpTool,
+} from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { ForbiddenError, ValidationError } from "../errors";
@@ -30,11 +38,10 @@ export function hostMcpIdentity(address: string) {
   if (!m) throw new ValidationError("Invalid host MCP identity");
   return { machineId: m[1]!, profileId: m[2]!, revision: m[3]! };
 }
-async function machine(deps: HostMcpDeps, orgId: string, machineId: string) {
+async function machine(deps: HostMcpDeps, orgId: string, machineId: string, minimum = HOST_MCP_PROTOCOL) {
   const s = await deps.hub.status(machineId);
   if (!s || s.orgId !== orgId) throw new ForbiddenError("Host MCP machine binding mismatch");
-  if (!s.online || s.protocol < HOST_MCP_PROTOCOL)
-    throw new ValidationError("Host MCP runner is offline or needs an update");
+  if (!s.online || s.protocol < minimum) throw new ValidationError("Host MCP runner is offline or needs an update");
 }
 export async function listHostMcpProfiles(deps: HostMcpDeps, actorId: string, orgId: string, machineId: string) {
   await requirePermission(deps.db, actorId, orgId, "manage_connectors");
@@ -234,7 +241,12 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
         if (grants.length === 0) continue;
         try {
           const target = hostMcpIdentity(c.serverUrl);
-          await machine(deps, ctx.orgId, target.machineId);
+          await machine(
+            deps,
+            ctx.orgId,
+            target.machineId,
+            target.profileId === "compute-hub" ? COMPUTE_HUB_PROTOCOL : HOST_MCP_PROTOCOL,
+          );
           const bound: HostMcpBinding = { ...target, orgId: ctx.orgId, agentId: ctx.agentId };
           const catalog = await deps.hub.call(
             target.machineId,
@@ -252,6 +264,9 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
           for (const tool of catalog.tools ?? []) {
             const row = classified.get(tool.name);
             if (!row || row.access === "off" || !row.access || tool.access === "off") continue;
+            if (bound.profileId === "compute-hub" && tool.name === "compute_submit" && tool.access !== "approval")
+              continue;
+            if (ctx.bridge && bound.profileId === "compute-hub" && tool.name === "compute_submit") continue;
             const access = tool.access === "approval" || row.sensitive || row.access !== "read" ? "approval" : "read";
             const scope = customScope(c.id, access);
             if (!grants.some((g) => g.scope === scope)) continue;
@@ -271,6 +286,8 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
     scope: string,
     sensitive: boolean,
   ): ToolDefinition {
+    const fixedCompute =
+      bound.profileId === "compute-hub" && tool.name === "compute_submit" && tool.access === "approval";
     return {
       name: exposedToolName(c.toolPrefix, tool.name),
       description: `[${c.label}] ${tool.description}`.slice(0, 1024),
@@ -281,10 +298,26 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
       connectorLabel: c.label,
       toolPrefix: c.toolPrefix,
       sensitive,
+      ...(fixedCompute
+        ? {
+            hostComputeApproval: true as const,
+            ahead: true,
+            actions: (args: Record<string, unknown>) => {
+              if (!isComputeRuntime(args.gpu) || typeof args.recipe !== "string") return null;
+              if (args.recipe === "gpu-smoke") return isComputeGpu(args.gpu) ? [`COMPUTE_GPU_SMOKE_${args.gpu}`] : null;
+              if (!/^recipe-[a-f0-9]{64}$/.test(args.recipe)) return null;
+              return [`COMPUTE_RECIPE_${args.recipe.slice(7).toUpperCase()}_${args.gpu}`];
+            },
+          }
+        : {}),
       external: true,
       async execute(args, ctx) {
         if (ctx.orgId !== bound.orgId || ctx.agentId !== bound.agentId || !ctx.toolUseId)
           throw new ForbiddenError("Host MCP call binding mismatch");
+        // Computer-brain adapters have shorter independent deadlines and replay retention.
+        // Refuse before dispatch, including a cached tool or directory-mediated invocation.
+        if (fixedCompute && ctx.bridge)
+          throw new ForbiddenError("Compute dispatch is unavailable through the computer-brain MCP bridge");
         const [current] = await deps.db
           .select({ id: connectorConnections.id })
           .from(connectorConnections)
@@ -328,7 +361,12 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
         if (customScope(c.id, currentAccess) !== scope || (currentAccess === "approval" && ctx.approved !== true))
           throw new ForbiddenError("Host MCP tool policy changed. Reload the tools and get a current approval");
         await active(deps, ctx);
-        await machine(deps, ctx.orgId, bound.machineId);
+        await machine(
+          deps,
+          ctx.orgId,
+          bound.machineId,
+          bound.profileId === "compute-hub" ? COMPUTE_HUB_PROTOCOL : HOST_MCP_PROTOCOL,
+        );
         const reply = await deps.hub.call(
           bound.machineId,
           {
@@ -344,7 +382,7 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
               approved: ctx.approved === true,
             },
           },
-          { signal: ctx.signal, timeoutMs: 125000 },
+          { signal: ctx.signal, timeoutMs: fixedCompute ? COMPUTE_HUB_REQUEST_TIMEOUT_MS : HOST_MCP_TIMEOUT_MS },
         );
         if (typeof reply.content !== "string" || typeof reply.isError !== "boolean")
           throw new ValidationError("Host MCP result missing");
@@ -352,4 +390,213 @@ export function createHostMcpToolSource(deps: HostMcpDeps): ToolSource {
       },
     };
   }
+}
+
+export type ComputeHubState =
+  | "balance_verified"
+  | "authorization_required"
+  | "unavailable"
+  | "no_grant"
+  | "offline"
+  | "upgrade_required";
+const COMPUTE_GPUS = ["T4", "L4", "A100", "H100", "G4"] as const;
+export type ComputeGpu = (typeof COMPUTE_GPUS)[number];
+const isComputeGpu = (gpu: unknown): gpu is ComputeGpu =>
+  typeof gpu === "string" && (COMPUTE_GPUS as readonly string[]).includes(gpu);
+export type ComputeRuntime = ComputeGpu | "CPU";
+const isComputeRuntime = (runtime: unknown): runtime is ComputeRuntime => runtime === "CPU" || isComputeGpu(runtime);
+export type ComputeHubJob = {
+  id: string;
+  gpu: ComputeRuntime;
+  state: "held" | "running" | "unknown" | "settlement_pending" | "settled" | "released";
+  reservedMcu: number;
+};
+export interface ComputeHubObservation {
+  state: ComputeHubState;
+  balanceMcu?: number;
+  rateMcu?: number;
+  activeAssignments?: number;
+  dispatchEnabled?: boolean;
+  admissionReady?: boolean;
+  capMcu?: number;
+  reservedMcu?: number;
+  activeJobs?: number;
+  settlementPendingJobs?: number;
+  unknownJobs?: number;
+  jobs?: ComputeHubJob[];
+}
+export interface ComputeHubProviderView extends ComputeHubObservation {
+  connectionId: string;
+  label: string;
+  observedAt?: string;
+}
+
+const computeAmount = (n: unknown): n is number =>
+  typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 1_000_000_000_000;
+const computeObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Outside data is parsed into a closed shape. No raw provider text, paths, tokens or payment claims reach the dashboard. */
+export function parseComputeHubStatus(text: string): ComputeHubObservation | null {
+  if (text.length > 65536) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!computeObject(v) || v.additional_spending_allowed !== false) return null;
+  if (v.state === "authorization_required" || v.state === "unavailable")
+    return { state: v.state, dispatchEnabled: false };
+  if (
+    v.state !== "balance_verified" ||
+    !computeAmount(v.balance_mcu) ||
+    !computeAmount(v.rate_mcu) ||
+    !computeAmount(v.active_assignments) ||
+    typeof v.dispatch_enabled !== "boolean"
+  )
+    return null;
+  const out: ComputeHubObservation = {
+    state: "balance_verified",
+    balanceMcu: v.balance_mcu,
+    rateMcu: v.rate_mcu,
+    activeAssignments: v.active_assignments,
+    dispatchEnabled: v.dispatch_enabled && v.billing_mode === "existing_cu_only",
+  };
+  out.admissionReady = out.dispatchEnabled && v.admission_ready === true;
+  const fields = [
+    ["capMcu", "cap_mcu"],
+    ["reservedMcu", "reserved_mcu"],
+    ["activeJobs", "active_jobs"],
+    ["settlementPendingJobs", "settlement_pending_jobs"],
+    ["unknownJobs", "unknown_jobs"],
+  ] as const;
+  for (const [target, source] of fields) {
+    const value = v[source];
+    if (value !== undefined) {
+      if (!computeAmount(value)) return null;
+      out[target] = value;
+    }
+  }
+  if (v.jobs !== undefined) {
+    if (!Array.isArray(v.jobs) || v.jobs.length > 12) return null;
+    const jobs: ComputeHubJob[] = [];
+    for (const job of v.jobs) {
+      if (
+        !computeObject(job) ||
+        typeof job.id !== "string" ||
+        !/^[a-f0-9]{64}$/.test(job.id) ||
+        !isComputeRuntime(job.gpu) ||
+        !computeAmount(job.reserved_mcu) ||
+        typeof job.state !== "string" ||
+        !["held", "running", "unknown", "settlement_pending", "settled", "released"].includes(job.state)
+      )
+        return null;
+      jobs.push({
+        id: job.id,
+        gpu: job.gpu,
+        state: job.state as ComputeHubJob["state"],
+        reservedMcu: job.reserved_mcu,
+      });
+    }
+    out.jobs = jobs;
+  }
+  return out;
+}
+
+/** Read an owner-reviewed compute profile, only where a current explicit read grant exists. No synthetic agent run. */
+export async function getComputeHubStatus(
+  deps: HostMcpDeps,
+  actorId: string,
+  orgId: string,
+): Promise<{ providers: ComputeHubProviderView[] }> {
+  await requirePermission(deps.db, actorId, orgId, "manage_connectors");
+  await requirePermission(deps.db, actorId, orgId, "view_usage");
+  const rows = await deps.db
+    .select()
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.orgId, orgId),
+        eq(connectorConnections.authType, MACHINE_MCP_AUTH),
+        eq(connectorConnections.status, "active"),
+        isNull(connectorConnections.revokedAt),
+      ),
+    );
+  const providers: ComputeHubProviderView[] = [];
+  for (const c of rows) {
+    let target: ReturnType<typeof hostMcpIdentity>;
+    try {
+      target = hostMcpIdentity(c.serverUrl);
+    } catch {
+      continue;
+    }
+    if (target.profileId !== "compute-hub") continue;
+    const base = { connectionId: c.id, label: c.label };
+    const [tool] = await deps.db
+      .select({ name: customTools.name })
+      .from(customTools)
+      .where(
+        and(
+          eq(customTools.orgId, orgId),
+          eq(customTools.connectionId, c.id),
+          eq(customTools.name, "compute_status"),
+          eq(customTools.access, "read"),
+          eq(customTools.sensitive, false),
+          isNull(customTools.removedAt),
+        ),
+      );
+    const [grant] = await deps.db
+      .select({ agentId: agentScopes.agentId })
+      .from(agentScopes)
+      .innerJoin(
+        schema.agents,
+        and(
+          eq(schema.agents.orgId, orgId),
+          eq(schema.agents.id, agentScopes.agentId),
+          isNull(schema.agents.archivedAt),
+          isNull(schema.agents.deletedAt),
+        ),
+      )
+      .where(
+        and(
+          eq(agentScopes.orgId, orgId),
+          eq(agentScopes.connectionId, c.id),
+          eq(agentScopes.scope, customScope(c.id, "read")),
+        ),
+      )
+      .limit(1);
+    if (!tool || !grant) {
+      providers.push({ ...base, state: "no_grant" });
+      continue;
+    }
+    try {
+      const status = await deps.hub.status(target.machineId);
+      if (!status || status.orgId !== orgId || !status.online) {
+        providers.push({ ...base, state: "offline" });
+        continue;
+      }
+      if (status.protocol < COMPUTE_HUB_PROTOCOL) {
+        providers.push({ ...base, state: "upgrade_required" });
+        continue;
+      }
+      const reply = await deps.hub.call(
+        target.machineId,
+        {
+          op: "host_mcp",
+          agent: { id: grant.agentId, handle: "agent" },
+          request: { ...target, orgId, agentId: grant.agentId, action: "compute_snapshot", actorId },
+        },
+        { timeoutMs: 25000 },
+      );
+      const parsed =
+        typeof reply.content === "string" && reply.isError === false ? parseComputeHubStatus(reply.content) : null;
+      providers.push(
+        parsed ? { ...base, ...parsed, observedAt: new Date().toISOString() } : { ...base, state: "unavailable" },
+      );
+    } catch {
+      providers.push({ ...base, state: "unavailable" });
+    }
+  }
+  return { providers };
 }

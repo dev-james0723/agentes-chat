@@ -26,6 +26,7 @@ need() {
   command -v "$1" > /dev/null || { echo "missing: $1 ($2)" >&2; exit 2; }
 }
 need bun "https://bun.sh"
+need python3 "https://www.python.org/"
 need shellcheck "brew install shellcheck, or apt-get install shellcheck"
 need gitleaks "brew install gitleaks, or https://github.com/gitleaks/gitleaks/releases"
 
@@ -41,6 +42,7 @@ step "shell scripts" "shellcheck install.sh deploy/*.sh deploy/backup/*.sh scrip
 step "delivery guardian" "node --test scripts/delivery/*.test.mjs"
 step "boundaries check's own test" "bun test scripts/check-boundaries.test.ts"
 step "geometry check's own test" "bun test scripts/geometry/check.test.ts"
+step "compute hub offline policy tests" "PYTHONDONTWRITEBYTECODE=1 python3 -W error::ResourceWarning -m unittest discover -s scripts/compute-hub -p 'test_*.py'"
 step "dependency licenses" "bun test scripts/check-licenses.test.ts && bun run check:licenses"
 step "typecheck" "bun run typecheck"
 step "build web and server" "bun run build"

@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "Tylko posiadane jednostki obliczeniowe Colab",
+    "empty": "Nie połączono sprawdzonego dostawcy.",
+    "balance": "Dostępne saldo",
+    "rate": "Zużycie na godzinę",
+    "active": "Aktywne środowiska",
+    "reserved": "Zarezerwowane jednostki",
+    "cap": "Lokalny limit CU",
+    "settlement": "Oczekuje na rozliczenie",
+    "unknown": "Nierozwiązane zadania",
+    "jobs": "Ostatnie zadania obliczeniowe",
+    "observed": "Odczytano: {{time}}",
+    "note": "Rezerwacje to szacunki. Bez zakupów i płatnych alternatyw.",
+    "ready": "Gotowe do zatwierdzonych procedur",
+    "blocked": "Wykonanie zablokowane",
+    "readonly": "Tylko do odczytu",
+    "authorization_required": "Połącz ponownie Google na komputerze.",
+    "no_grant": "Brak aktualnego uprawnienia do odczytu.",
+    "offline": "Komputer jest offline",
+    "upgrade_required": "Zaktualizuj moduł wykonawczy komputera.",
+    "unavailable": "Dostawca niedostępny.",
+    "job": {
+      "held": "Zarezerwowano",
+      "running": "W trakcie",
+      "settlement_pending": "Rozliczenie w toku",
+      "settled": "Rozliczone",
+      "released": "Zwolnione",
+      "unknown": "Nierozwiązane"
+    }
+  },
   "openRouterFallback": {
     "title": "Tryb awaryjny OpenRouter",
     "intro": "Najpierw subskrypcje. Uprawnieni agenci i procedury korzystają ze wspólnego, niezależnego limitu 50 USD miesięcznie.",

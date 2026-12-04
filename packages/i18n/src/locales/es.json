@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "Solo unidades de cómputo existentes de Colab",
+    "empty": "No hay ningún proveedor revisado conectado.",
+    "balance": "Saldo disponible",
+    "rate": "Consumo por hora",
+    "active": "Entornos activos",
+    "reserved": "Créditos reservados",
+    "cap": "Límite local en CU",
+    "settlement": "Pendiente de liquidación",
+    "unknown": "Tareas sin resolver",
+    "jobs": "Tareas recientes de cómputo",
+    "observed": "Observado el {{time}}",
+    "note": "Las reservas son estimaciones. Sin compras ni alternativas de pago.",
+    "ready": "Listo para recetas aprobadas",
+    "blocked": "Ejecución bloqueada",
+    "readonly": "Solo lectura",
+    "authorization_required": "Vuelve a conectar Google en el equipo.",
+    "no_grant": "Sin permiso de lectura vigente.",
+    "offline": "Equipo desconectado",
+    "upgrade_required": "Actualiza el ejecutor del equipo.",
+    "unavailable": "Proveedor no disponible.",
+    "job": {
+      "held": "Reservado",
+      "running": "En ejecución",
+      "settlement_pending": "Liquidación pendiente",
+      "settled": "Liquidado",
+      "released": "Liberado",
+      "unknown": "Sin resolver"
+    }
+  },
   "openRouterFallback": {
     "title": "Alternativa de OpenRouter",
     "intro": "Primero las suscripciones. Los agentes y las rutinas aptos comparten un límite mensual independiente de 50 USD.",

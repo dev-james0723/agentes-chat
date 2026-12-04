@@ -77,6 +77,7 @@ import type {
   CodeSent,
   CommandApproval,
   ComposioUsage,
+  ComputeHubStatus,
   ComputerDevice,
   ComputerQueue,
   ComputerSetup,
@@ -1837,6 +1838,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
     },
     customConnectors: {
+      computeHubStatus: (orgId) => request<ComputeHubStatus>(`${org(orgId)}/connectors/compute-hub/status`),
       list: async (orgId) => (await request<{ servers: CustomServer[] }>(`${org(orgId)}/connectors/custom`)).servers,
       connect: (orgId, input) => request<CustomConnectStart>(`${org(orgId)}/connectors/custom`, { json: input }),
       refresh: (orgId, serverId) =>

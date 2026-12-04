@@ -1,4 +1,37 @@
 {
+  "computeHub": {
+    "title": "AC Compute Hub",
+    "unit": "CU",
+    "hourlyUnit": "CU/h",
+    "subtitle": "보유한 Colab 연산 단위만 사용",
+    "empty": "검토된 연산 제공자가 연결되지 않았습니다.",
+    "balance": "사용 가능 잔액",
+    "rate": "시간당 사용량",
+    "active": "활성 런타임",
+    "reserved": "예약된 크레딧",
+    "cap": "로컬 CU 한도",
+    "settlement": "정산 대기",
+    "unknown": "미해결 작업",
+    "jobs": "최근 연산 작업",
+    "observed": "확인 시각 {{time}}",
+    "note": "예약량은 추정치입니다. 추가 구매나 유료 대체 처리를 하지 않습니다.",
+    "ready": "승인된 레시피 실행 가능",
+    "blocked": "실행 차단",
+    "readonly": "읽기 전용",
+    "authorization_required": "호스트에서 Google을 다시 연결하세요.",
+    "no_grant": "현재 읽기 권한이 없습니다.",
+    "offline": "호스트 오프라인",
+    "upgrade_required": "호스트 러너를 업데이트하세요.",
+    "unavailable": "제공자를 사용할 수 없습니다.",
+    "job": {
+      "held": "예약됨",
+      "running": "실행 중",
+      "settlement_pending": "정산 보류",
+      "settled": "정산 완료",
+      "released": "해제됨",
+      "unknown": "미해결"
+    }
+  },
   "openRouterFallback": {
     "title": "OpenRouter 대체 경로",
     "intro": "구독을 우선 사용합니다. 자격을 갖춘 에이전트와 루틴은 별도의 월 50 USD 한도를 공유합니다.",

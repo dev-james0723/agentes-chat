@@ -1,6 +1,9 @@
 {
   "app": {
     "pt-BR": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "usageViews.logins",
       "chat.wait.said",
       "access.area.skills",
@@ -288,6 +291,9 @@
       "devices.iphone.xcodeFix.ok"
     ],
     "es": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "devices.iphone.path.general",
       "devices.cpus",
       "devices.memory",
@@ -534,6 +540,9 @@
     ],
     "fr": [
       "storage.clean.mission",
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "channel.tooLong.fileName",
       "calendar.moreRuns",
       "devices.cpus",
@@ -947,6 +956,9 @@
     ],
     "de": [
       "storage.clean.mission",
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "memory.inspect.run",
       "devices.iphone.steps.account",
       "devices.workspace",
@@ -1384,6 +1396,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "it": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "memory.inspect.run",
       "shell.email.label",
       "calendar.moreRuns",
@@ -1740,6 +1755,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "nl": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "memory.inspect.run",
       "calendar.moreRuns",
       "devices.iphone.steps.account",
@@ -2320,6 +2338,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "ja": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "channel.tooLong.fileName",
       "devices.system.android",
       "devices.system.ios",
@@ -2485,6 +2506,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "ko": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "channel.tooLong.fileName",
       "devices.system.android",
       "devices.system.ios",
@@ -2644,6 +2668,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "zh-Hans": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "channel.tooLong.fileName",
       "devices.system.android",
       "devices.system.ios",
@@ -2794,6 +2821,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "id": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "shell.email.label",
       "devices.cpus",
       "devices.memory",
@@ -3091,6 +3121,9 @@
       "machines.oneClick.tools.terminal"
     ],
     "tr": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "devices.cpus",
       "devices.memory",
       "devices.system.android",
@@ -3275,6 +3308,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "pl": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "devices.cpus",
       "devices.memory",
       "devices.system.android",
@@ -3559,6 +3595,9 @@
       "machines.oneClick.tools.antigravity"
     ],
     "ru": [
+      "computeHub.title",
+      "computeHub.unit",
+      "computeHub.hourlyUnit",
       "channel.tooLong.fileName",
       "devices.system.android",
       "devices.system.ios",
