@@ -24,8 +24,11 @@ SOURCES = {
     **{"scripts/" + name: name for name in (
         "cloud_router.py", "compute_hub.py", "gpu_smoke.py", "owner_setup.py",
         "benchmark_recipe.py", "recipe_prepare.py", "cpu_build_canary.py",
+        "cloud_capabilities.py", "agent_recipe.py", "antigravity_worker.py",
     )},
 }
+V1_1_FILES = set(SOURCES) - {"scripts/cloud_capabilities.py", "scripts/agent_recipe.py",
+                           "scripts/antigravity_worker.py"}
 LEGACY_FILES = {"SKILL.md", "scripts/cloud_router.py", "scripts/compute_hub.py",
                 "scripts/gpu_smoke.py"}
 # The first deployed observer predates the packaged smoke helper. Its directory
@@ -91,7 +94,7 @@ def verify_release(release, releases):
                 or manifest["schema"] != 1 or not isinstance(manifest["files"], dict)):
             raise InstallError("invalid release manifest")
         expected = set(manifest["files"])
-        if expected != set(SOURCES) or names != expected | {MANIFEST}:
+        if expected not in (set(SOURCES), V1_1_FILES) or names != expected | {MANIFEST}:
             raise InstallError("release file set changed")
     elif names != LEGACY_FILES and names != LEGACY_OBSERVER_FILES:
         raise InstallError("unrecognized legacy release")

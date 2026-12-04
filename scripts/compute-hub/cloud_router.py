@@ -16,7 +16,7 @@ RUNTIMES = ("CPU", *GPUS)
 # Conservative full-device planning capacities; the actual runtime must be checked.
 VRAM = {"T4": 16, "L4": 24, "A100": 40, "H100": 80, "G4": 96}
 KINDS = ("native", "interactive", "general", "build", "test", "cuda", "training", "inference",
-         "embedding", "image", "video", "audio", "data")
+         "embedding", "image", "video", "audio", "data", "repair", "experiment")
 GPU_KINDS = frozenset(("cuda", "training", "inference", "embedding", "image", "video", "audio"))
 ORDER = {
     "cuda": ("H100", "A100", "G4", "L4", "T4"),
@@ -43,6 +43,8 @@ class Task:
     gpu: str | None = None
     allow_fallback: bool = False
     preference: str = "balanced"
+    execution: str = "auto"
+    requires_macos: bool = False
     def __post_init__(self):
         if (self.kind not in KINDS or self.mode not in ("auto","local","cloud")
                 or self.sensitivity not in ("public","approved","private","unknown")
@@ -50,6 +52,8 @@ class Task:
                 or not number(self.minimum_vram_gib,0,1024)
                 or self.gpu not in (None,*RUNTIMES)
                 or self.preference not in ("balanced","performance")
+                or self.execution not in ("auto","script","agent")
+                or type(self.requires_macos) is not bool
                 or type(self.allow_fallback) is not bool
                 or (self.mode=="local" and self.gpu is not None)):
             raise ValueError("invalid or contradictory routing task")
@@ -65,6 +69,24 @@ class HostSample:
                 (number(self.load_ratio,0,1000) and self.load_ratio >= 0.85))
 
 def decide(task: Task, host: HostSample, provider: dict, now: int) -> dict:
+    """Choose an engine independently of admission; planning never runs a model."""
+    result = _decide_location(task, host, provider, now)
+    agent = task.execution == "agent" or (
+        task.execution == "auto" and task.kind in ("repair", "experiment"))
+    result["execution_engine"] = "antigravity" if agent else "script"
+    result["engine_readiness"] = "not_checked"
+    result["prepare_command"] = "agent" if agent else "recipe"
+    result["engine_prerequisites"] = (
+        ["runtime_agy_capabilities", "runtime_native_auth", "effective_sandbox",
+         "verified_task_artifacts"] if agent else ["reviewed_recipe"])
+    if agent and task.kind in GPU_KINDS and result["route"] not in ("local", "defer"):
+        # The current outer write sandbox deliberately has no GPU device mounts.
+        # Preserve the script GPU route; never imply agent GPU access is ready.
+        result.update(route="blocked", reason="agent_cloud_runtime_cpu_only")
+        result["gates"].append("agent_gpu_device_passthrough_not_reviewed")
+    return result
+
+def _decide_location(task: Task, host: HostSample, provider: dict, now: int) -> dict:
     busy = number(host.observed_at,0,now) and now-host.observed_at <= MAX_AGE and host.busy
     explicit = task.mode=="cloud" or task.gpu is not None
     result = {"route":"local","reason":"","candidates":[],"approved_candidates":[],
@@ -74,7 +96,7 @@ def decide(task: Task, host: HostSample, provider: dict, now: int) -> dict:
         return result
     if task.mode=="local":
         return finish("local","owner_requested_local")
-    if task.kind in ("native","interactive"):
+    if task.requires_macos or task.kind in ("native","interactive"):
         return finish("blocked" if explicit else "local","native_or_foreground_task")
     if task.sensitivity not in ("public","approved"):
         return finish("blocked" if explicit else ("defer" if busy else "local"),
@@ -324,8 +346,12 @@ def main(argv=None):
     if argv and argv[0]=="policy":
         from owner_setup import main as policy_main
         return policy_main(argv[1:])
-    p=argparse.ArgumentParser(description="James Cloud Compute: plan/status, recipe, policy, and reviewed Hub dispatch.")
+    if argv and argv[0]=="agent":
+        from agent_recipe import main as agent_main
+        return agent_main(argv[1:])
+    p=argparse.ArgumentParser(description="James Cloud Compute v2: plan/status, capabilities, recipe/agent, policy, and reviewed Hub dispatch.")
     sub=p.add_subparsers(dest="cmd",required=True)
+    sub.add_parser("capabilities")
     for name in ("submit","job","reconcile"):
         q=sub.add_parser(name)
         q.add_argument("--job-id",required=True)
@@ -345,9 +371,14 @@ def main(argv=None):
     q.add_argument("--gpu",choices=RUNTIMES)
     q.add_argument("--allow-fallback",action="store_true")
     q.add_argument("--preference",choices=("balanced","performance"),default="balanced")
+    q.add_argument("--execution",choices=("auto","script","agent"),default="auto")
+    q.add_argument("--requires-macos",action="store_true")
     q.add_argument("--refresh-provider",action="store_true")
     args=p.parse_args(argv)
-    if args.cmd in ("submit","job","reconcile"):
+    if args.cmd=="capabilities":
+        from cloud_capabilities import local_capabilities
+        result=local_capabilities()
+    elif args.cmd in ("submit","job","reconcile"):
         from compute_hub import Denied
         try:result=dispatch_command(args)
         except (Denied,OSError,ValueError) as exc:
@@ -358,7 +389,8 @@ def main(argv=None):
     elif args.cmd in ("status","observe"):
         result=observe(refresh_provider=args.refresh_provider,scheduled=getattr(args,"scheduled",False))
     else:
-        task=Task(args.kind,args.mode,args.sensitivity,args.minutes,args.vram,args.gpu,args.allow_fallback,args.preference)
+        task=Task(args.kind,args.mode,args.sensitivity,args.minutes,args.vram,args.gpu,
+                  args.allow_fallback,args.preference,args.execution,args.requires_macos)
         snap=observe(refresh_provider=args.refresh_provider)
         result=decide(task,HostSample(**snap["host"]),snap["provider"],int(time.time()))
         result["observed_status"]=snap

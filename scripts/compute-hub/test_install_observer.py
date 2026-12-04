@@ -1,4 +1,5 @@
 import os
+import hashlib
 from pathlib import Path
 import json
 import plistlib
@@ -124,6 +125,32 @@ class InstallerTests(unittest.TestCase):
         self.assertNotEqual(first["release"], second["release"])
         self.assert_layout(Path(second["release"]))
         self.assertTrue(Path(first["release"]).is_dir())
+
+    def manifested_v1_1(self):
+        old = self.legacy_install(installer.V1_1_FILES)
+        files = {name: (old / name).read_bytes() for name in installer.V1_1_FILES}
+        manifest = {"schema": 1, "digest": installer.digest_files(files),
+                    "files": {name: hashlib.sha256(body).hexdigest() for name, body in files.items()}}
+        (old / installer.MANIFEST).write_text(json.dumps(manifest))
+        return old
+
+    def test_v1_1_manifest_upgrades_to_hybrid_and_remains_rollbackable(self):
+        old = self.manifested_v1_1()
+        result = self.run_install()
+        self.assertEqual(result["previous_release"], str(old))
+        release = Path(result["release"])
+        for name in ("agent_recipe.py", "antigravity_worker.py", "cloud_capabilities.py"):
+            self.assertTrue((release / "scripts" / name).is_file())
+        self.run_install(rollback=old.name)
+        self.assert_layout(old)
+
+    def test_v1_1_manifest_cannot_hide_tampered_or_missing_helpers(self):
+        old = self.manifested_v1_1()
+        (old / "scripts/recipe_prepare.py").write_text("changed\n")
+        before = self.snapshots()
+        with self.assertRaisesRegex(installer.InstallError, "content drift"):
+            self.run_install()
+        self.assertEqual(before, self.snapshots())
 
     def test_three_file_observer_legacy_upgrade_and_rollback(self):
         # The observed initial installation predates the packaged GPU smoke helper.
